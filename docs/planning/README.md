@@ -71,5 +71,5 @@ Where the reviews disagreed with the PRD or with each other, I decided as follow
 
 1. Done: Owen approved the package and the recommendations.
 2. Show the prototype to two or three operators (PRD Phase 0) and note what they ignore or ask for.
-3. Done: M0 foundations built and tested locally ([plan](features/M0-foundations.md)). CI runs once the code is pushed to a GitHub repository.
+3. Done: M0 foundations ([plan](features/M0-foundations.md)), CI green on GitHub.
 4. Plan M1 (tenancy, auth, roles, audit) with `/plan-feature M1`.
