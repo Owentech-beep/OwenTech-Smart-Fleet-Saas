@@ -1,0 +1,3 @@
+#!/bin/sh
+# SmartFleet pre-commit: secret and env-file scan. Enable with: git config core.hooksPath .githooks
+exec node "$(git rev-parse --show-toplevel)/tools/guardrails/scan-staged.mjs"

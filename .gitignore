@@ -1,0 +1,40 @@
+# Dependencies and builds
+node_modules/
+.next/
+out/
+dist/
+coverage/
+playwright-report/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+
+# Local Postgres data from embedded-postgres
+.pgdata/
+*.pgdata/
+
+# Real configuration and secrets (templates like .env.example are committed)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Claude Code local-only settings
+.claude/settings.local.json
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Private business documents: kept on Owen's machine only (the repository is public).
+# Prices, costs, margins and AI cost model, the reviews that analyse them, and a third-party reference image.
+/SmartFleet_PRD_and_Claude_Build_Spec.md
+/SmartFleet_Pricing_AI_Cost_and_Maintenance_Spec.md
+/docs/planning/04-pricing-entitlements-and-ai-cost.md
+/docs/planning/reviews/
+/WhatsApp Image *.jpeg
+/tests/fixtures/private/

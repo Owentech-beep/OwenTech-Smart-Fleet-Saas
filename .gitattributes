@@ -1,0 +1,5 @@
+# Keep LF line endings on every platform (Prettier and the shell hook expect LF).
+* text=auto eol=lf
+*.jpeg binary
+*.jpg binary
+*.png binary

@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+
+/* Tokens from the Phase 0 prototype (prototype/index.html). M1 builds the component set on them. */
+@theme {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --color-accent: #ff5a1f;
+  --color-accent-ink: #b8380a;
+  --color-ink: #16171a;
+  --color-muted: #5d626b;
+  --color-canvas: #ecedef;
+  --color-panel: #ffffff;
+  --color-line: #dcdee2;
+  --radius-panel: 20px;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-ink: #f2f3f5;
+      --color-muted: #a3a8b0;
+      --color-canvas: #121316;
+      --color-panel: #1c1d21;
+      --color-line: #2c2e33;
+      --color-accent-ink: #ff8a5c;
+    }
+  }
+}
