@@ -1,6 +1,6 @@
 # M0. Foundations: plan
 
-**Status:** Done 19 Dec 2026. All exit criteria met, including CI green on GitHub (public repository Owentech-beep/smartfleet). Infrastructure only: no user-facing features, no paid services.
+**Status:** Done 19 Dec 2026. All exit criteria met, including CI green on GitHub (public repository Owentech-beep/OwenTech-Smart-Fleet-Saas). Infrastructure only: no user-facing features, no paid services.
 
 ## Goal
 

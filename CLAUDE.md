@@ -7,7 +7,7 @@ Multi-tenant B2B SaaS for South African road-freight and container-haulage opera
 ## Where things are
 
 - Product specs (source documents): `SmartFleet_PRD_and_Claude_Build_Spec.md`, `SmartFleet_Pricing_AI_Cost_and_Maintenance_Spec.md`. Pricing spec prices override the PRD's.
-- **The repository is public.** The two specs, `docs/planning/04-…`, `docs/planning/reviews/` and the reference image are git-ignored and exist only on Owen's machine. Never commit them, and never copy costs, margins, FX buffers or the 10-org reconciliation figures into tracked files (tests keep such figures in git-ignored fixtures).
+- **The repository is public:** https://github.com/Owentech-beep/OwenTech-Smart-Fleet-Saas. The two specs, `docs/planning/04-…`, `docs/planning/reviews/` and the reference image are git-ignored and exist only on Owen's machine. Never commit them, and never copy costs, margins, FX buffers or the 10-org reconciliation figures into tracked files (tests keep such figures in git-ignored fixtures).
 - Planning, decisions and open questions: `docs/planning/README.md`
 - Domain model, status machines, KPI formulas, permission matrix: `docs/planning/03-domain-model-and-permissions.md`
 - Plans, entitlements, AI metering: `docs/planning/04-pricing-entitlements-and-ai-cost.md`
