@@ -16,6 +16,7 @@ declare module 'vitest' {
     migratorUrl: string;
     appUrl: string;
     workerUrl: string;
+    authKey: string;
   }
 }
 
@@ -53,6 +54,7 @@ export default async function setup(project: TestProject) {
     project.provide('migratorUrl', migratorUrl);
     project.provide('appUrl', withCredentials(adminUrl, appRw));
     project.provide('workerUrl', withCredentials(adminUrl, appWorker));
+    project.provide('authKey', crypto.randomBytes(32).toString('base64'));
   } catch (e) {
     await stop?.();
     throw e;

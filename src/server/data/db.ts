@@ -30,6 +30,11 @@ export function configureDatabase(options: DatabaseOptions): void {
     statement_timeout: 15_000,
     idle_in_transaction_session_timeout: 15_000,
   });
+  // An idle pooled connection can be closed by the server (restart, failover, network). pg reports
+  // that as an 'error' event; unhandled, it would crash the process. The pool replaces the client.
+  pool.on('error', (err) => {
+    console.error(JSON.stringify({ level: 'warn', msg: 'idle database connection lost', err: err.message }));
+  });
   current = { pool, db: drizzle(pool, { schema }) };
 }
 

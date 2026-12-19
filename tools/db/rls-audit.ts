@@ -6,6 +6,25 @@ export type Query = (sql: string) => Promise<{ rows: Record<string, unknown>[] }
 /** The tenant predicate exactly as Postgres prints it back from a stored policy. */
 const TENANT_PREDICATE = 'organisation_id = app.current_org_id()';
 
+/** Tenant tables keyed on something other than organisation_id, with their predicate. */
+export const TENANT_ROOTS: Readonly<Record<string, string>> = {
+  'public.organisations': 'id = app.current_org_id()',
+};
+
+/**
+ * The only permissive policies on tenant tables allowed without the tenant predicate (ADR 0005).
+ * Each is read-only and must match this exact expression, as Postgres prints it.
+ */
+export const ALLOWED_SELF_POLICIES: readonly { table: string; policy: string; using: string }[] = [
+  { table: 'public.memberships', policy: 'own_memberships', using: '(user_id = app.current_user_id())' },
+  {
+    table: 'public.organisations',
+    policy: 'member_orgs',
+    using:
+      "(EXISTS ( SELECT 1\n   FROM memberships m\n  WHERE ((m.organisation_id = organisations.id) AND (m.user_id = app.current_user_id()) AND (m.status = 'active'::text))))",
+  },
+];
+
 function stripOuterParens(expr: string): string {
   let e = expr.trim();
   while (e.startsWith('(') && e.endsWith(')') && closingParen(e, 0) === e.length - 1)
@@ -55,8 +74,8 @@ function topLevelConjuncts(expr: string): string[] {
  * True only when the expression is the tenant predicate, or an AND of it with other conditions.
  * Containing it is not enough: `... OR true` or a CASE around it would let other tenants in.
  */
-export function enforcesTenant(expr: string | null): boolean {
-  return expr !== null && topLevelConjuncts(expr).includes(TENANT_PREDICATE);
+export function enforcesTenant(expr: string | null, predicate = TENANT_PREDICATE): boolean {
+  return expr !== null && topLevelConjuncts(expr).includes(predicate);
 }
 
 export interface RlsProblem {
@@ -87,9 +106,14 @@ export async function auditRls(query: Query): Promise<RlsProblem[]> {
     where c.relkind in ('r', 'p')
       and n.nspname not in ('pg_catalog', 'information_schema')
       and n.nspname not like 'pg\\_toast%'
-      and exists (
-        select 1 from pg_attribute a
-        where a.attrelid = c.oid and a.attname = 'organisation_id' and a.attnum > 0 and not a.attisdropped
+      and (
+        exists (
+          select 1 from pg_attribute a
+          where a.attrelid = c.oid and a.attname = 'organisation_id' and a.attnum > 0 and not a.attisdropped
+        )
+        or (n.nspname || '.' || c.relname) = any (array[${Object.keys(TENANT_ROOTS)
+          .map((t) => `'${t}'`)
+          .join(', ')}]::text[])
       )
     group by n.nspname, c.relname, c.relrowsecurity, c.relforcerowsecurity
     order by 1, 2`);
@@ -107,14 +131,25 @@ export async function auditRls(query: Query): Promise<RlsProblem[]> {
     if (!r.enabled) problems.push({ table, problem: 'row level security is not enabled' });
     if (!r.forced) problems.push({ table, problem: 'row level security is not forced' });
     if (policies.length === 0) problems.push({ table, problem: 'has no policy' });
+    const predicate = TENANT_ROOTS[table] ?? TENANT_PREDICATE;
     for (const p of policies) {
       if (!p.permissive) continue;
+      const allowed = ALLOWED_SELF_POLICIES.find((a) => a.table === table && a.policy === p.name);
+      if (allowed) {
+        if (p.cmd !== 'r' || p.using !== allowed.using || p.check !== null) {
+          problems.push({
+            table,
+            problem: `policy "${p.name}" differs from its allowed read-only form: ${p.using}`,
+          });
+        }
+        continue;
+      }
       // Postgres stores USING and WITH CHECK separately. A command that writes rows needs both;
       // for ALL, UPDATE and INSERT an absent WITH CHECK means USING is reused for it.
-      if (p.cmd !== 'a' && !enforcesTenant(p.using)) {
+      if (p.cmd !== 'a' && !enforcesTenant(p.using, predicate)) {
         problems.push({ table, problem: `policy "${p.name}" USING does not check organisation_id` });
       }
-      if (p.check !== null && !enforcesTenant(p.check)) {
+      if (p.check !== null && !enforcesTenant(p.check, predicate)) {
         problems.push({ table, problem: `policy "${p.name}" WITH CHECK does not check organisation_id` });
       }
       if (p.cmd === 'a' && p.check === null) {

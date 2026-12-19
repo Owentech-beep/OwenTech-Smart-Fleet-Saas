@@ -16,7 +16,7 @@ SmartFleet needs secure multi-tenancy, a phone app for drivers that works offlin
 | Database | **PostgreSQL 18** (pinned at M0: embedded-postgres 18.x locally, `postgres:18` in CI) | Row-level security for tenant isolation, strong transactions, JSONB where needed |
 | Database access | **Drizzle ORM** and drizzle-kit migrations | Explicit transactions make it hard to forget the tenant context (Review 02). SQL stays visible. |
 | Validation | **Zod** at every server boundary | One schema for forms, server actions and API |
-| Auth | **Better Auth** (organisation, two-factor and passkey support), plus a custom driver PIN credential | Keeps users in our own database, supports MFA. Library fit to be re-verified at M1. |
+| Auth | Built in-house on Node's crypto, under the same row-level security as tenant data ([ADR 0005](0005-authentication-and-sessions.md), replacing the Better Auth proposal). Driver PIN credential at M4. | Keeps users in our own database, supports MFA, no role that bypasses RLS. |
 | Background jobs | **pg-boss** | Runs on Postgres, no extra infrastructure, supports scheduling and idempotent jobs |
 | File storage | **S3-compatible private bucket** with short-lived signed URLs | PODs, photos and documents. AWS S3 in Cape Town keeps POD images in SA (Q3). |
 | UI | **Tailwind CSS** with Radix-based components, tokens taken from the prototype | Accessible primitives, fast to build, consistent with the reference look |

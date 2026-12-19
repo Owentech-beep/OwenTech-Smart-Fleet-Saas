@@ -86,7 +86,7 @@ Model price table and FX snapshots, the reserve-then-settle credit ledger, per-t
 
 ### M12. Release hardening and pilot readiness
 
-Full security review, POPIA tooling (organisation export, data-subject request workflow, retention jobs), backups with a tested restore, error tracking and alerting, a load test on realistic volumes, `/release-check`, the onboarding guide and the administrator guide.
+Full security review (including per-IP rate limiting on sign-in and an external review of the M1 auth code), POPIA tooling (organisation export, data-subject request workflow, retention jobs), backups with a tested restore, error tracking and alerting, a load test on realistic volumes, `/release-check`, the onboarding guide and the administrator guide.
 
 **Exit:** every PRD §20 acceptance criterion is demonstrated and recorded.
 
