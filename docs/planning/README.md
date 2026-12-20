@@ -73,12 +73,20 @@ Where the reviews disagreed with the PRD or with each other, I decided as follow
 - **Interlinks** become separate front and rear trailers, each with its own licence disc and COF (M3).
 - **Licence code and PrDP category are mandatory for every driver** (M3, with the "may this driver drive this vehicle" check).
 - **City Deep** joins the starter terminals; Richards Bay keeps its name.
+- **Design follow-ups:** container blue for actions instead of oxide red; the neutral stack-tile logo; the Containers section stays hidden until a company records its first container unit (blueprint §16).
+- **Q11, subcontractors' goods-in-transit insurance:** yes, in the MVP. Subcontractors can hold documents, so a company adds a "Goods-in-transit insurance" type and sees its expiry in the expiring list. It blocks dispatch only if the company turns that on (M3 plan).
+- **"Available" becomes "Operational"** as the availability label, so a truck on a trip doesn't read as free to load (D1).
+- **Superlinks** are split into front and rear trailers like interlinks (M3).
+- **A trial that ends before billing exists (M10) keeps full access**; the company line says the trial has ended.
+- **Global search** is undated: not in M3.
+- **The design blueprint is approved** as the D1 build spec.
+- **Operations alerting with n8n:** Owen gets an email when something breaks, from the first hosted deploy; and M10's platform admin view grows into an operations console (doc 02).
 
 ### Still open
 
 | # | Question | Recommendation | Blocks |
 |---|---|---|---|
-| Q11 | **Track subcontractors' goods-in-transit (GIT) insurance expiry?** Shippers often ask for proof that a subcontractor's cargo cover is current. | Yes, cheaply: let documents belong to a subcontractor too, so a company can add a "Goods-in-transit insurance" type and see its expiry in the expiring list. It doesn't block dispatch unless the company turns that on. | M3 plan |
+| Q12 | **Where should n8n run, and which email account sends the alerts?** Owen chose n8n for operations alerts by email (doc 02, Operations alerting). It must run apart from the app so an outage can't silence it. | n8n Cloud's smallest plan, or self-hosted n8n on a separate small server; alerts sent from a dedicated OwenTech mailbox to Owen. Self-hosting is allowed under n8n's licence for internal use like this. Confirm the current price before signing up. | First hosted deploy |
 
 ## What happens next
 
@@ -87,4 +95,4 @@ Where the reviews disagreed with the PRD or with each other, I decided as follow
 3. Done: M0 foundations ([plan](features/M0-foundations.md)), CI green on GitHub.
 4. Done: M1 tenancy, auth, roles and audit ([plan](features/M1-tenancy-auth-roles-audit.md), [ADR 0005](../adr/0005-authentication-and-sessions.md)).
 5. Built, awaiting Owen's review: M2 master data ([plan and outcome](features/M2-master-data.md), approved and built 20 Dec 2026).
-6. In progress: D1 design foundations before M3 (direction chosen 20 Dec 2026), with the UI/UX team ([06-ui-team.md](06-ui-team.md)). The marketing website and the WebGPU sign-in story come after M12 unless Owen promotes them.
+6. In progress: D1 design foundations before M3 (blueprint approved 20 Dec 2026; next, the shell and the M0 to M2 screens on the new system), with the UI/UX team ([06-ui-team.md](06-ui-team.md)). The marketing website and the WebGPU sign-in story come after M12 unless Owen promotes them.

@@ -74,7 +74,7 @@ Customer viewer role, shareable POD records via signed links that expire and can
 
 ### M10. Billing and entitlements
 
-Versioned plan catalogue with effective dates, server-side entitlement checks (vehicles, shipments, depots, integrations), usage counters, the subscription state machine, grace-period jobs, Paystack sandbox with signed and idempotent webhooks, immutable invoices, and the OwenTech platform admin revenue view.
+Versioned plan catalogue with effective dates, server-side entitlement checks (vehicles, shipments, depots, integrations), usage counters, the subscription state machine, grace-period jobs, Paystack sandbox with signed and idempotent webhooks, immutable invoices, and the OwenTech platform console: companies and their subscriptions, failed payments and webhooks, failed background jobs and recent errors, alongside the revenue view (Owen, 20 Dec 2026).
 
 **Exit:** each plan can be subscribed to in sandbox mode. Limits hold against direct API calls. A catalogue price change does not reprice existing customers. A failed payment follows the approved grace policy and deletes nothing. Depends on Q1, Q2, Q4, Q8 and Q9.
 
@@ -86,9 +86,19 @@ Model price table and FX snapshots, the reserve-then-settle credit ledger, per-t
 
 ### M12. Release hardening and pilot readiness
 
-Full security review (including per-IP rate limiting on sign-in and an external review of the M1 auth code), POPIA tooling (organisation export, data-subject request workflow, retention jobs), backups with a tested restore, error tracking and alerting, a load test on realistic volumes, `/release-check`, the onboarding guide and the administrator guide.
+Full security review (including per-IP rate limiting on sign-in and an external review of the M1 auth code), POPIA tooling (organisation export, data-subject request workflow, retention jobs), backups with a tested restore, error tracking, a load test on realistic volumes, `/release-check`, the onboarding guide and the administrator guide.
 
 **Exit:** every PRD §20 acceptance criterion is demonstrated and recorded.
+
+### Operations alerting (Owen, 20 Dec 2026; runs alongside the milestones)
+
+Owen must hear about a breakdown by email before customers who pay for the service do. Alerts go through **n8n**.
+
+- **The app emits alert events; n8n delivers them.** The app posts a signed (HMAC) event to an n8n webhook: kind, severity, time, environment, a short message and record IDs. Never names, phone numbers, locations or other personal data, and never another tenant's details. n8n emails Owen and keeps its own run history.
+- **Watchdog from outside.** n8n checks a `/api/health` endpoint (database reachable, worker heartbeat recent) every few minutes and emails if it fails twice in a row. So n8n must not run on the same host as the app, or an outage silences its own alarm.
+- **What raises an alert:** health check failing, the worker or a scheduled job failing or overdue, payment webhooks failing or rejected (M10), the migration or RLS check failing on deploy, error spikes from error tracking, and the AI budget reaching its cap (M11). Alerts are deduplicated so one fault sends one email, plus a "resolved" email.
+- **When:** the health endpoint, the signed alert hook and the watchdog go live with the first hosted deploy, before any company uses SmartFleet. Payment and AI alerts arrive with M10 and M11. Not left until M12.
+- **Needs Owen's approval first** (rule 9): where n8n runs and the email account it sends from (Q12).
 
 ## Dependency map
 
