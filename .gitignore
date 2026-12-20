@@ -34,9 +34,11 @@ Thumbs.db
 .idea/
 
 # Private business documents: kept on Owen's machine only (the repository is public).
-# Prices, costs, margins and AI cost model, the reviews that analyse them, and a third-party reference image.
+# Prices, costs, margins and AI cost model, the reviews that analyse them, the UI/UX design brief,
+# and a third-party reference image.
 /SmartFleet_PRD_and_Claude_Build_Spec.md
 /SmartFleet_Pricing_AI_Cost_and_Maintenance_Spec.md
+/SmartFleet_UI_UX_Design_Spec_for_Claude.md
 /docs/planning/04-pricing-entitlements-and-ai-cost.md
 /docs/planning/reviews/
 /WhatsApp Image *.jpeg

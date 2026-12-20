@@ -6,8 +6,8 @@ Multi-tenant B2B SaaS for South African road-freight and container-haulage opera
 
 ## Where things are
 
-- Product specs (source documents): `SmartFleet_PRD_and_Claude_Build_Spec.md`, `SmartFleet_Pricing_AI_Cost_and_Maintenance_Spec.md`. Pricing spec prices override the PRD's.
-- **The repository is public:** https://github.com/Owentech-beep/OwenTech-Smart-Fleet-Saas. The two specs, `docs/planning/04-…`, `docs/planning/reviews/` and the reference image are git-ignored and exist only on Owen's machine. Never commit them, and never copy costs, margins, FX buffers or the 10-org reconciliation figures into tracked files (tests keep such figures in git-ignored fixtures).
+- Product specs (source documents): `SmartFleet_PRD_and_Claude_Build_Spec.md`, `SmartFleet_Pricing_AI_Cost_and_Maintenance_Spec.md`. Pricing spec prices override the PRD's. UI and visual design: `SmartFleet_UI_UX_Design_Spec_for_Claude.md`.
+- **The repository is public:** https://github.com/Owentech-beep/OwenTech-Smart-Fleet-Saas. The three specs, `docs/planning/04-…`, `docs/planning/reviews/` and the reference image are git-ignored and exist only on Owen's machine. Never commit them, and never copy costs, margins, FX buffers or the 10-org reconciliation figures into tracked files (tests keep such figures in git-ignored fixtures).
 - Planning, decisions and open questions: `docs/planning/README.md`
 - Domain model, status machines, KPI formulas, permission matrix: `docs/planning/03-domain-model-and-permissions.md`
 - Plans, entitlements, AI metering: `docs/planning/04-pricing-entitlements-and-ai-cost.md`
@@ -43,7 +43,7 @@ Planning and review workflows are project skills invoked with `/name`. Full list
 ## Working agreement
 
 - Plan before building (`/plan-feature`), one milestone at a time, small verified steps.
-- At most three implementation subagents in parallel, each on a separate module. Only one agent writes migrations at a time; the lead agent reviews and integrates.
+- From M3, build each milestone with parallel subagents: up to three implementation agents, each on a separate module, plus the read-only `security-leak-reviewer` agent, which checks their work for leaks before it is merged and again before every commit or push. Only one agent writes migrations at a time; the lead agent reviews and integrates. Details: `docs/planning/05-claude-tooling.md`. The UI/UX design phase has its own eight-agent team: `docs/planning/06-ui-team.md`.
 - Tests run against a real Postgres (embedded locally, a service in CI). The tenant-isolation suite must pass before any milestone closes.
 - Keep this file short and current. Remove instructions that no longer apply.
 

@@ -73,4 +73,16 @@ Evaluated on 19 Dec 2026. None was added to the project, because none is needed 
 
 **Planning (done):** three combined review agents ran in parallel, at Owen's request in place of nine. Their reports are in `docs/planning/reviews/`. The lead agent reconciled them in `docs/planning/README.md`. Every disagreement and decision is listed there.
 
-**Implementation (from M3 on):** at most three coding agents at once, each on a separate module, following the parallel plan in document 02. One agent owns migrations at a time. The lead agent reviews, merges, runs the full suite and the isolation tests, and reports to Owen. Agents are started only when parallel work saves real time, because each one starts without context and costs more.
+**Implementation (from M3 on, Owen's instruction of 20 Dec 2026):** each milestone runs as parallel subagents.
+
+- Up to three coding agents run at once, each on a separate module, following the parallel plan in document 02.
+- One agent owns migrations at a time.
+- The **`security-leak-reviewer`** agent (`.claude/agents/security-leak-reviewer.md`) runs alongside them. It is read-only and doesn't count toward the three. It checks each agent's work for secrets, private business figures, private files, personal data, and tenant or client exposure:
+  - before the lead agent merges that work;
+  - again on the staged changes before every commit or push.
+
+  A `block` finding stops the commit until it is fixed.
+- The lead agent reviews, merges, runs the full suite and the isolation tests, and reports to Owen, including the security agent's findings.
+- Owen still runs `/review-tenant-security` himself before a milestone closes.
+
+**UI/UX design phase:** an eight-agent team (product architect, design director, 3D/WebGPU, motion, frontend, logistics domain, accessibility and performance, UI QA), plus the security agent. Roles, parallel rules and skills are in `06-ui-team.md`.
