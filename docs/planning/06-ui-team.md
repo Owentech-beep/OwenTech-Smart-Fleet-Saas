@@ -18,6 +18,17 @@ Every agent reads this file, `CLAUDE.md` and the design spec before it starts.
 | 8 | `ui-qa-engineer` | No (screenshots and reports) | Checks the rendered pages at 390, 768, 1024 and 1440 px: visual consistency, broken interactions, overflow and states. |
 | + | `security-leak-reviewer` | No | Checks every change for leaks before it is merged and before each commit or push (see doc 05). |
 
+## Schedule (decided 20 Dec 2026; Owen asked Claude to choose)
+
+1. **D1, design foundations: now, before M3.**
+   - Phase A, inspect.
+   - Phase B, blueprint: art direction, tokens, typography, components, motion principles.
+   - Then the app shell, and the M0 to M2 screens restyled onto the new system.
+
+   Why now: M3 adds the largest screens (dispatch). Building them on the final system avoids redoing them. D1 is app UI, so it is MVP work.
+2. **Each later milestone (M3 onward):** that milestone's screens are designed and built on the D1 system, with the read-only agents reviewing.
+3. **The marketing website and the WebGPU sign-in story (spec §5 and §6): after M12.** Doc 02 doesn't include them, and `CLAUDE.md` says nothing beyond the MVP starts until M12 passes. M12 also hardens sign-in, which the story wraps. Owen can promote them into the MVP; until he does, the `webgpu-3d-engineer` agent waits.
+
 ## How they work in parallel
 
 - **At most three agents write code at once:** normally 3, 4 and 5. Each owns separate files given by the lead agent. No two agents edit the same file. Shared tokens and shared components belong to the lead agent and `frontend-engineer`, in that order.
@@ -56,7 +67,9 @@ These come from `CLAUDE.md`, which wins over the design spec where they differ.
 | Three.js skills (`threejs-*`), `3dviz-pro-max` | Installed | 3 |
 | `webapp-testing` (Playwright) | Installed | 7, 8 |
 | `smartfleet-domain`, `tenant-security` | In the project | 1, 6 |
-| Emil Kowalski's skills | **Not installed.** Install needs Owen's go-ahead (spec §3.2). | 4 |
-| Impeccable | **Not installed.** Install needs Owen's go-ahead (spec §3.3). | 2, 8 |
+| Emil Kowalski's skills (`emil-design-eng`, `animate`, `find-animation-opportunities`, `review-animations` and 11 related web skills) | Installed 20 Dec 2026, user-level, from `emilkowalski/skills` (MIT) | 4, 7, 8 |
+| Impeccable (`impeccable`: init, critique, audit, polish and more) | Installed 20 Dec 2026, user-level, from `pbakaus/impeccable` (Apache-2.0); skills only, no hooks, telemetry off | 2, 8 |
 
-An agent whose skill is missing says so in its report and works from the principles in the spec. It never claims to have used a skill it didn't use.
+These skills live in the user's `~/.claude/skills`, not in this repository. On a machine without them, an agent says the skill is missing and works from the principles in the spec. It never claims to have used a skill it didn't use.
+
+Impeccable's command-line engine is a downloaded binary, and Windows Application Control may block it. If it is blocked, use the skill's written guidance and say so in the report.

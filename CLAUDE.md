@@ -2,7 +2,7 @@
 
 Multi-tenant B2B SaaS for South African road-freight and container-haulage operators (about 5 to 50 trucks). Dispatchers plan container moves and trips; drivers use a phone app for inspections, stop updates and proof of delivery; managers see exceptions, deadlines and performance. Billed monthly in ZAR.
 
-**Current stage:** planning approved by Owen on 19 Dec 2026 (all recommendations in docs/planning/README.md accepted). M0 foundations and M1 tenancy, auth, roles and audit done (19 Dec 2026). **M2 master data** built 20 Dec 2026 and waiting for Owen's review (`docs/planning/features/M2-master-data.md`). Next after that: M3 orders, legs, trips and dispatch. Nothing beyond the MVP (docs/planning/02) starts until M12 passes.
+**Current stage:** planning approved by Owen on 19 Dec 2026 (all recommendations in docs/planning/README.md accepted). M0 foundations and M1 tenancy, auth, roles and audit done (19 Dec 2026). **M2 master data** built 20 Dec 2026 and waiting for Owen's review (`docs/planning/features/M2-master-data.md`). Next: D1 design foundations (`docs/planning/06-ui-team.md`), then M3 orders, legs, trips and dispatch. Nothing beyond the MVP (docs/planning/02) starts until M12 passes.
 
 ## Where things are
 
