@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { customerOptions, getLocation } from '@/server/data';
 import { archiveLocationAction } from '../../../_actions/master';
 import { requireTenant } from '@/server/auth/session';
-import { LOCATION_KIND_LABELS, PROVINCE_NAMES, type Province } from '@/domain/master-data';
+import { COUNTRY_NAMES, LOCATION_KIND_LABELS, PROVINCE_NAMES, type Province } from '@/domain/master-data';
 import { Forbidden, PageHeader, Panel } from '../../../_components/frame';
 import { formatDate } from '../../../_components/format';
 import { ArchivedNotice, Badge, Details, SampleBanner, TextLink } from '../../../_components/records';
@@ -27,7 +27,7 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
         <TextLink href="/locations">All locations</TextLink>
       </PageHeader>
       <div className="flex flex-wrap gap-2">
-        {archived ? <Badge tone="muted">Archived</Badge> : <Badge tone="ok">In use</Badge>}
+        {archived ? <Badge tone="muted">Archived</Badge> : <Badge tone="ok">Active</Badge>}
         <Badge tone="muted">{hasPosition ? 'Map position: Manual' : 'Map position: No data'}</Badge>
       </div>
       <SampleBanner show={l.isSample} />
@@ -66,11 +66,8 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
                 .filter(Boolean)
                 .join(', '),
             ],
-            ['Country', l.country],
-            [
-              'Map position',
-              hasPosition ? `${l.latitude}, ${l.longitude} (entered by hand)` : 'Not recorded',
-            ],
+            ['Country', COUNTRY_NAMES[l.country] ?? l.country],
+            ['Map position', hasPosition ? `${l.latitude}, ${l.longitude} (entered by hand)` : 'No data'],
             ['Notes', l.notes ? <span className="font-normal whitespace-pre-line">{l.notes}</span> : null],
           ]}
         />

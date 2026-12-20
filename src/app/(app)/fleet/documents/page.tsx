@@ -31,7 +31,7 @@ export default async function ExpiringDocumentsPage() {
         title="Expiring documents"
         intro={`Expired, or expiring in the next ${warningDays} days (today is ${formatCalendarDate(today)}). Renewed documents drop off this list.`}
       />
-      {has('fleet.view') ? <FleetTabs current="documents" /> : null}
+      <FleetTabs current="documents" permissions={state.permissions} />
       <Panel
         title={
           rows.length ? `${rows.length} to act on${expired ? `, ${expired} already expired` : ''}` : undefined
@@ -67,7 +67,10 @@ export default async function ExpiringDocumentsPage() {
               },
               {
                 header: 'If expired',
-                cell: (r) => (r.blocksDispatchWhenExpired ? 'Blocks dispatch' : 'Warning only'),
+                cell: (r) =>
+                  r.blocksDispatchWhenExpired
+                    ? 'Will block dispatch (from the trips release)'
+                    : 'Warning only',
                 wide: true,
               },
             ]}
@@ -80,8 +83,8 @@ export default async function ExpiringDocumentsPage() {
         </Panel>
       ) : null}
       <p className="text-muted text-sm">
-        SmartFleet reminds you of the dates you record. Your company decides which documents it needs and
-        checks the legal requirements itself.
+        SmartFleet lists the expiry dates you record. It doesn’t send reminders yet. Your company decides
+        which documents it needs and checks the legal requirements itself.
       </p>
     </>
   );

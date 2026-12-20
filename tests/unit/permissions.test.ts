@@ -68,7 +68,7 @@ const MATRIX: Record<string, Row> = {
     ...all([O, A, M, D, F, N], ['locations.view']),
     ...all([O, A, M, F], ['locations.view', 'locations.manage']),
   },
-  'Subcontractors': {
+  Subcontractors: {
     ...all([O, A, M, D, F, N], ['subcontractors.view']),
     ...all([O, A, M, F], ['subcontractors.view', 'subcontractors.manage']),
   },

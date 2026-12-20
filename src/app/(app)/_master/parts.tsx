@@ -139,7 +139,7 @@ export async function DocumentsPanel({
             {history.map((d) => (
               <li key={d.id} className="py-2">
                 <span className="font-semibold">{d.typeName}</span>
-                {d.number ? ` ${d.number}` : ''}, expired {formatCalendarDate(d.expiresOn)}.{' '}
+                {d.number ? ` ${d.number}` : ''}, valid to {formatCalendarDate(d.expiresOn)}.{' '}
                 <span className="text-muted">
                   {d.supersededAt ? 'Replaced by a renewal.' : 'Archived (recorded in error).'}
                 </span>

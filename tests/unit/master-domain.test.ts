@@ -313,11 +313,15 @@ describe('CSV', () => {
 describe('local times in the organisation’s time zone', () => {
   it('converts Johannesburg wall-clock times to UTC and back', async () => {
     const { zonedLocalToUtc, utcToZonedLocal } = await import('@/domain/dates');
-    expect(zonedLocalToUtc('2027-01-01T01:30', 'Africa/Johannesburg')?.toISOString()).toBe('2026-12-31T23:30:00.000Z');
+    expect(zonedLocalToUtc('2027-01-01T01:30', 'Africa/Johannesburg')?.toISOString()).toBe(
+      '2026-12-31T23:30:00.000Z',
+    );
     expect(utcToZonedLocal(new Date('2026-12-31T23:30:00Z'), 'Africa/Johannesburg')).toBe('2027-01-01T01:30');
     expect(zonedLocalToUtc('2027-02-30T10:00', 'Africa/Johannesburg')).toBeNull();
     expect(zonedLocalToUtc('yesterday', 'Africa/Johannesburg')).toBeNull();
     // Across a daylight-saving change elsewhere: London in summer is UTC+1.
-    expect(zonedLocalToUtc('2027-07-01T12:00', 'Europe/London')?.toISOString()).toBe('2027-07-01T11:00:00.000Z');
+    expect(zonedLocalToUtc('2027-07-01T12:00', 'Europe/London')?.toISOString()).toBe(
+      '2027-07-01T11:00:00.000Z',
+    );
   });
 });

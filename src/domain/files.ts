@@ -98,9 +98,7 @@ function concat(parts: Uint8Array[]): Uint8Array {
 
 /** A safe display name: no folders, no control characters, at most 120 characters. */
 export function cleanFileName(name: string, type: AllowedFileType): string {
-  const base = (name.split(/[\\/]/).pop() ?? '')
-    .replace(/[\u0000-\u001f\u007f"<>|:*?]/g, '')
-    .trim();
+  const base = (name.split(/[\\/]/).pop() ?? '').replace(/[\u0000-\u001f\u007f"<>|:*?]/g, '').trim();
   const ext = type === 'application/pdf' ? '.pdf' : type === 'image/png' ? '.png' : '.jpg';
   const stem = base.replace(/\.[A-Za-z0-9]{1,5}$/, '').slice(0, 110) || 'document';
   return `${stem}${ext}`;

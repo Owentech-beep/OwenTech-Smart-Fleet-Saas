@@ -1,6 +1,7 @@
 // Odometer rules (M2 acceptance criterion 5). History is append-only: a wrong reading is replaced
 // by a correction that points at it, and the corrected reading is then ignored.
 
+import { formatInteger } from './format';
 import type { RollbackReason } from './master-data';
 
 export interface OdometerReading {
@@ -81,13 +82,13 @@ export function checkOdometerReading(
     return {
       code: 'needs_reason',
       previous,
-      message: `This is lower than the reading of ${previous.readingKm.toLocaleString('en-ZA')} km on ${formatWhen(previous.readAt)}. Say why (odometer replaced or reset), or correct that reading instead.`,
+      message: `This is lower than the reading of ${formatInteger(previous.readingKm)} km on ${formatWhen(previous.readAt)}. Say why (odometer replaced or reset), or correct that reading instead.`,
     };
   if (next && next.readingKm < candidate.readingKm && next.rollbackReason === null)
     return {
       code: 'later_lower',
       next,
-      message: `A later reading (${next.readingKm.toLocaleString('en-ZA')} km on ${formatWhen(next.readAt)}) is lower than this. Check the date and the reading.`,
+      message: `A later reading (${formatInteger(next.readingKm)} km on ${formatWhen(next.readAt)}) is lower than this. Check the date and the reading.`,
     };
   return null;
 }

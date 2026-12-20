@@ -45,7 +45,8 @@ export function checkDriverCode(raw: string): { value: string } | { error: strin
 export function normalisePhone(raw: string): { value: string } | { error: string } {
   const compact = raw.trim().replace(/[\s\-().]/g, '');
   const message = {
-    error: 'Enter a South African number like 082 123 4567, or an international number starting with +.',
+    error:
+      'Enter a 10-digit South African number (0XX XXX XXXX), or an international number starting with +.',
   };
   if (!compact) return message;
   let e164: string;

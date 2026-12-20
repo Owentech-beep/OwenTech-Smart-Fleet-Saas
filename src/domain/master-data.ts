@@ -148,6 +148,7 @@ export const STARTER_TERMINALS: readonly {
   { key: 'za_ngqura', name: 'Ngqura Container Terminal', city: 'Gqeberha', province: 'EC' },
   { key: 'za_pect', name: 'Port Elizabeth Container Terminal', city: 'Gqeberha', province: 'EC' },
   { key: 'za_richards_bay', name: 'Richards Bay', city: 'Richards Bay', province: 'KZN' },
+  { key: 'za_city_deep', name: 'City Deep Container Terminal', city: 'Johannesburg', province: 'GP' },
 ];
 
 /**
@@ -225,3 +226,17 @@ export const SYSTEM_DOCUMENT_TYPES: readonly {
     blocksDispatchWhenExpired: true,
   },
 ];
+
+/** Countries offered for places (SADC neighbours for cross-border work). ISO 3166 alpha-2. */
+export const COUNTRY_NAMES: Record<string, string> = {
+  ZA: 'South Africa',
+  BW: 'Botswana',
+  LS: 'Lesotho',
+  MZ: 'Mozambique',
+  NA: 'Namibia',
+  SZ: 'Eswatini',
+  ZM: 'Zambia',
+  ZW: 'Zimbabwe',
+  CD: 'DR Congo',
+  MW: 'Malawi',
+};

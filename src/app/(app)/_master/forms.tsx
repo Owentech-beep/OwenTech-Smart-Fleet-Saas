@@ -4,6 +4,7 @@ import { useState } from 'react';
 import {
   AVAILABILITY_LABELS,
   CONTAINER_FIT_LABELS,
+  COUNTRY_NAMES,
   EMPLOYMENT_LABELS,
   LOCATION_KIND_LABELS,
   OWNERSHIP_LABELS,
@@ -54,18 +55,7 @@ export interface OptionProp {
 const optionChoices = (o: OptionProp[]): Choice[] =>
   o.map((x) => ({ value: x.id, label: x.detail ? `${x.name} (${x.detail})` : x.name }));
 
-const COUNTRIES: Choice[] = [
-  { value: 'ZA', label: 'South Africa' },
-  { value: 'BW', label: 'Botswana' },
-  { value: 'LS', label: 'Lesotho' },
-  { value: 'MZ', label: 'Mozambique' },
-  { value: 'NA', label: 'Namibia' },
-  { value: 'SZ', label: 'Eswatini' },
-  { value: 'ZM', label: 'Zambia' },
-  { value: 'ZW', label: 'Zimbabwe' },
-  { value: 'CD', label: 'DR Congo' },
-  { value: 'MW', label: 'Malawi' },
-];
+const COUNTRIES: Choice[] = choices(COUNTRY_NAMES);
 
 type Values = Record<string, string | number | boolean | string[] | Date | null | undefined>;
 const str = (v: Values[string]) => (v === null || v === undefined ? '' : String(v));
@@ -297,7 +287,7 @@ function ContactFields({ values }: { values: Values }) {
         label="Phone"
         type="tel"
         defaultValue={str(values.phone)}
-        hint="082 123 4567 or +263…"
+        hint="10 digits (0XX XXX XXXX), or + and the country code"
         autoComplete="off"
       />
       <TextField
@@ -428,7 +418,7 @@ export function AssetForm({
           label="Registration"
           required
           defaultValue={str(values.registration)}
-          hint="As on the licence disc, e.g. ND 123-456"
+          hint="Exactly as on the licence disc"
           autoCapitalize="characters"
           maxLength={30}
         />
@@ -908,7 +898,7 @@ export function DocumentTypeForm({ values = {} }: { values?: Values }) {
       <CheckboxField
         name="blocksDispatchWhenExpired"
         label="Block dispatch when expired"
-        hint="Dispatch checks arrive with trips. An authorised person can override with a reason."
+        hint="Dispatch checks start with the trips release. An authorised person will be able to override with a reason."
         defaultChecked={values.blocksDispatchWhenExpired === true}
       />
     </ActionForm>

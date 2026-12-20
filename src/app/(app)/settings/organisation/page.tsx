@@ -19,7 +19,7 @@ export default async function OrganisationPage() {
       <PageHeader title="Company settings" />
       <Panel
         title="Company"
-        intro={`Created ${formatDate(org.createdAt, org.timezone)}. Free trial until ${formatDate(org.trialEndsAt, org.timezone)}.`}
+        intro={`Created ${formatDate(org.createdAt, org.timezone)}.${org.status === 'trial' ? ` Free trial until ${formatDate(org.trialEndsAt, org.timezone)}.` : ''}`}
       >
         <OrganisationForm
           name={org.name}

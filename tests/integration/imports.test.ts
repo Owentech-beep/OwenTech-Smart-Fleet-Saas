@@ -146,6 +146,43 @@ describe('trailer and driver import', () => {
     ]);
   });
 
+  it('accepts the on-screen labels, and asks rather than guesses for ambiguous words', async () => {
+    const text = [
+      'registration,type',
+      'LB 1,Skeletal 20 ft', // label from the screen
+      'LB 2,skeletal', // 20 ft or 40 ft?
+      'LB 3,Superlink',
+    ].join('\n');
+    const p = await previewImport(ctx, 'trailers', { fileName: 'labels.csv', text });
+    expect(p.rows.map((r) => [r.row, r.ok])).toEqual([
+      [2, true],
+      [3, false],
+      [4, true],
+    ]);
+    expect(p.rows[1]!.errors[0]!.column).toBe('type');
+    const v = await previewImport(ctx, 'vehicles', {
+      fileName: 'v.csv',
+      text: 'registration,type\nLB 4,truck\nLB 5,Rigid truck\nLB 6,horse\n',
+    });
+    expect(v.rows.map((r) => r.ok)).toEqual([false, true, true]);
+  });
+
+  it('refuses the template’s example row if it was left in', async () => {
+    const { importTemplate } = await import('@/server/data');
+    for (const kind of ['vehicles', 'trailers', 'drivers'] as const) {
+      const t = importTemplate(kind);
+      const text = [
+        t.headers.join(','),
+        t.example.map((v) => (v.includes(',') ? `"${v}"` : v)).join(','),
+      ].join('\n');
+      const p = await previewImport(ctx, kind, { fileName: 'template.csv', text });
+      expect(p.rows[0]!.errors.map((e) => e.message)).toContain(
+        'This is the template’s example row. Delete it.',
+      );
+      expect(p.validRows).toBe(0);
+    }
+  });
+
   it('imports drivers and reports bad phone numbers and duplicate codes per row', async () => {
     const text = [
       'Name,Code,Cell,Employment,Subcontractor',

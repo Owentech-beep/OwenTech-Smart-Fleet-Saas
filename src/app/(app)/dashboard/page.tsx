@@ -35,7 +35,11 @@ export default async function DashboardPage() {
     <>
       <PageHeader
         title={`Welcome, ${state.name.split(' ')[0]}`}
-        intro={`Free trial until ${formatDate(org.trialEndsAt, org.timezone)}.`}
+        intro={
+          org.status === 'trial'
+            ? `Free trial until ${formatDate(org.trialEndsAt, org.timezone)}.`
+            : undefined
+        }
       />
       <Panel
         title="Set up your company"

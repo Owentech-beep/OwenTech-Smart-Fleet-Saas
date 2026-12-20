@@ -30,7 +30,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Searc
         title="Import from a spreadsheet"
         intro="Add many records at once. You see every problem before anything is saved, and only the rows without problems are imported."
       />
-      <FleetTabs current="import" />
+      <FleetTabs current="import" permissions={state.permissions} />
       <nav aria-label="What to import" className="flex flex-wrap gap-2">
         {allowed.map((k) => (
           <Link

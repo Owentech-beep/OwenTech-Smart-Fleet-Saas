@@ -47,7 +47,7 @@ export default async function LocationsPage({ searchParams }: { searchParams: Se
     <>
       <PageHeader
         title="Locations"
-        intro="Depots, container terminals, depots for empties and customer sites: the places your trucks go."
+        intro="Depots, container terminals, empty container depots and customer sites: the places your trucks go."
       >
         {canManage ? <ButtonLink href="/locations/new">Add place</ButtonLink> : null}
       </PageHeader>
@@ -113,7 +113,7 @@ export default async function LocationsPage({ searchParams }: { searchParams: Se
               {
                 header: 'Status',
                 cell: (r) =>
-                  r.archivedAt ? <Badge tone="muted">Archived</Badge> : <Badge tone="ok">In use</Badge>,
+                  r.archivedAt ? <Badge tone="muted">Archived</Badge> : <Badge tone="ok">Active</Badge>,
                 wide: true,
               },
             ]}

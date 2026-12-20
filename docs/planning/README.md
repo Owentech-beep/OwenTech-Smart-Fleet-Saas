@@ -67,6 +67,19 @@ Where the reviews disagreed with the PRD or with each other, I decided as follow
 | Q9 | **Is OwenTech VAT-registered?** | Accountant to confirm before any invoice wording | M10 |
 | Q10 | **Approval for paid services** before first use: hosting, database, object storage, email, error tracking, maps | Smallest tiers. Budget alerts on every account. | M0 and later |
 
+### Answered 20 Dec 2026 (D1 design and M2 review findings)
+
+- **Design direction:** Container stack (B), not the recommended Road reflectors (A). Orange leaves the logo. Details: [design blueprint](../design/blueprint.md) §16.
+- **Interlinks** become separate front and rear trailers, each with its own licence disc and COF (M3).
+- **Licence code and PrDP category are mandatory for every driver** (M3, with the "may this driver drive this vehicle" check).
+- **City Deep** joins the starter terminals; Richards Bay keeps its name.
+
+### Still open
+
+| # | Question | Recommendation | Blocks |
+|---|---|---|---|
+| Q11 | **Track subcontractors' goods-in-transit (GIT) insurance expiry?** Shippers often ask for proof that a subcontractor's cargo cover is current. | Yes, cheaply: let documents belong to a subcontractor too, so a company can add a "Goods-in-transit insurance" type and see its expiry in the expiring list. It doesn't block dispatch unless the company turns that on. | M3 plan |
+
 ## What happens next
 
 1. Done: Owen approved the package and the recommendations.
@@ -74,4 +87,4 @@ Where the reviews disagreed with the PRD or with each other, I decided as follow
 3. Done: M0 foundations ([plan](features/M0-foundations.md)), CI green on GitHub.
 4. Done: M1 tenancy, auth, roles and audit ([plan](features/M1-tenancy-auth-roles-audit.md), [ADR 0005](../adr/0005-authentication-and-sessions.md)).
 5. Built, awaiting Owen's review: M2 master data ([plan and outcome](features/M2-master-data.md), approved and built 20 Dec 2026).
-6. Next: D1 design foundations before M3, with the UI/UX team ([06-ui-team.md](06-ui-team.md)). The marketing website and the WebGPU sign-in story come after M12 unless Owen promotes them.
+6. In progress: D1 design foundations before M3 (direction chosen 20 Dec 2026), with the UI/UX team ([06-ui-team.md](06-ui-team.md)). The marketing website and the WebGPU sign-in story come after M12 unless Owen promotes them.

@@ -25,6 +25,7 @@ import {
   type ContainerFit,
   type Ownership,
 } from '@/domain/master-data';
+import { formatQuantity } from '@/domain/format';
 import { Forbidden, PageHeader, Panel } from '../../_components/frame';
 import { formatDate, formatDateTime } from '../../_components/format';
 import {
@@ -53,16 +54,26 @@ const typeLabel = (kind: AssetKind, type: string) =>
     : (TRAILER_TYPE_LABELS[type as keyof typeof TRAILER_TYPE_LABELS] ?? type);
 const base = (kind: AssetKind) => `/fleet/${PLURAL[kind]}`;
 
-function FleetTabs({ current }: { current: 'vehicles' | 'trailers' | 'documents' | 'import' }) {
+/** Fleet sub-navigation. Shows only the tabs this person can open. */
+function FleetTabs({
+  current,
+  permissions,
+}: {
+  current: 'vehicles' | 'trailers' | 'documents' | 'import';
+  permissions: readonly string[];
+}) {
+  const has = (p: string) => permissions.includes(p);
   const tabs = [
-    ['vehicles', 'Vehicles', '/fleet/vehicles'],
-    ['trailers', 'Trailers', '/fleet/trailers'],
-    ['documents', 'Expiring documents', '/fleet/documents'],
-    ['import', 'Import', '/fleet/import'],
+    ['vehicles', 'Vehicles', '/fleet/vehicles', has('fleet.view') || has('fleet.costs.view')],
+    ['trailers', 'Trailers', '/fleet/trailers', has('fleet.view') || has('fleet.costs.view')],
+    ['documents', 'Expiring documents', '/fleet/documents', has('fleet.view') || has('drivers.contact.view')],
+    ['import', 'Import', '/fleet/import', has('fleet.manage')],
   ] as const;
+  const shown = tabs.filter((t) => t[3]);
+  if (shown.length < 2) return null;
   return (
     <nav aria-label="Fleet" className="flex flex-wrap gap-1">
-      {tabs.map(([key, label, href]) => (
+      {shown.map(([key, label, href]) => (
         <Link
           key={key}
           href={href}
@@ -119,7 +130,7 @@ export async function AssetListPage({ kind, searchParams }: { kind: AssetKind; s
       >
         {canManage ? <ButtonLink href={`${base(kind)}/new`}>Add {kind}</ButtonLink> : null}
       </PageHeader>
-      <FleetTabs current={PLURAL[kind] as 'vehicles' | 'trailers'} />
+      <FleetTabs current={PLURAL[kind] as 'vehicles' | 'trailers'} permissions={state.permissions} />
       <SampleBanner show={rows.some((r) => r.isSample)} />
       <Panel>
         <FilterBar action={base(kind)}>
@@ -214,7 +225,7 @@ export async function AssetListPage({ kind, searchParams }: { kind: AssetKind; s
                         return km === undefined ? (
                           <span className="text-muted">No reading</span>
                         ) : (
-                          `${km.toLocaleString('en-ZA')} km`
+                          formatQuantity(km, 'km')
                         );
                       },
                       wide: true,
@@ -294,7 +305,7 @@ export async function AssetDetailPage({
       </PageHeader>
       <div className="flex flex-wrap items-center gap-2">
         <AvailabilityBadge value={a.availability} archived={archived} />
-        {!archived ? <Badge tone="muted">Idle: trips arrive in a later release</Badge> : null}
+        {!archived ? <Badge tone="muted">Activity: No data (trips not yet connected)</Badge> : null}
       </div>
       <SampleBanner show={a.isSample} />
       {archived ? (
@@ -328,14 +339,14 @@ export async function AssetDetailPage({
             ...(kind === 'vehicle'
               ? ([
                   ['Colour', a.colour],
-                  ['GVM', a.gvmKg ? `${a.gvmKg.toLocaleString('en-ZA')} kg` : null],
-                  ['Payload', a.payloadKg ? `${a.payloadKg.toLocaleString('en-ZA')} kg` : null],
+                  ['GVM', a.gvmKg ? formatQuantity(a.gvmKg, 'kg') : null],
+                  ['Payload', a.payloadKg ? formatQuantity(a.payloadKg, 'kg') : null],
                   ['Tracker reference', a.trackerReference],
                 ] as [string, React.ReactNode][])
               : ([
                   ['Axles', a.axles],
-                  ['Tare', a.tareKg ? `${a.tareKg.toLocaleString('en-ZA')} kg` : null],
-                  ['Payload', a.payloadKg ? `${a.payloadKg.toLocaleString('en-ZA')} kg` : null],
+                  ['Tare', a.tareKg ? formatQuantity(a.tareKg, 'kg') : null],
+                  ['Payload', a.payloadKg ? formatQuantity(a.payloadKg, 'kg') : null],
                   [
                     'Containers',
                     a.containerFits?.length
@@ -372,8 +383,7 @@ export async function AssetDetailPage({
           intro="Every reading is kept. A wrong one is corrected by adding the right one."
         >
           <p>
-            Latest:{' '}
-            <strong>{latest ? `${latest.readingKm.toLocaleString('en-ZA')} km` : 'No reading yet'}</strong>
+            Latest: <strong>{latest ? formatQuantity(latest.readingKm, 'km') : 'No reading yet'}</strong>
             {latest ? (
               <span className="text-muted">
                 {' '}
@@ -391,7 +401,7 @@ export async function AssetDetailPage({
                 .slice(0, 10)
                 .map((r) => ({
                   id: r.id,
-                  label: `${r.readingKm.toLocaleString('en-ZA')} km, ${formatDateTime(r.readAt, tz)}`,
+                  label: `${formatQuantity(r.readingKm, 'km')}, ${formatDateTime(r.readAt, tz)}`,
                 }))}
             />
           ) : null}
@@ -405,7 +415,7 @@ export async function AssetDetailPage({
                   header: 'Reading',
                   cell: (r) => (
                     <span className={r.corrected ? 'text-muted line-through' : 'font-semibold'}>
-                      {r.readingKm.toLocaleString('en-ZA')} km
+                      {formatQuantity(r.readingKm, 'km')}
                     </span>
                   ),
                 },

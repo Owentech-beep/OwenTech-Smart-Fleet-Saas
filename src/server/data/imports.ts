@@ -5,7 +5,7 @@ import 'server-only';
 import crypto from 'node:crypto';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { parseCsv, type CsvRow } from '../../domain/csv';
-import type { ImportKind } from '../../domain/master-data';
+import { TRAILER_TYPE_LABELS, VEHICLE_KIND_LABELS, type ImportKind } from '../../domain/master-data';
 import { checkDriver, checkTrailer, checkVehicle, type Checked } from '../../domain/master-validation';
 import { ConflictError, ValidationError } from '../errors';
 import type { Tx } from './db';
@@ -33,8 +33,8 @@ const COMMON_ASSET: ImportColumn[] = [
     column: 'registration',
     field: 'registration',
     required: true,
-    example: 'ND 123-456',
-    help: 'As on the licence disc.',
+    example: 'XX 000-000',
+    help: 'Exactly as on the licence disc.',
     aliases: ['reg', 'registration_number', 'reg_no', 'registration_no'],
   },
   {
@@ -139,7 +139,7 @@ export const IMPORT_COLUMNS: Record<ImportKind, ImportColumn[]> = {
       column: 'full_name',
       field: 'fullName',
       required: true,
-      example: 'Sipho Dlamini',
+      example: 'Sample Driver',
       help: '',
       aliases: ['name', 'driver_name'],
     },
@@ -154,8 +154,8 @@ export const IMPORT_COLUMNS: Record<ImportKind, ImportColumn[]> = {
     {
       column: 'phone',
       field: 'phone',
-      example: '082 123 4567',
-      help: '',
+      example: '',
+      help: '10 digits (0XX XXX XXXX), or + and the country code.',
       aliases: ['cell', 'cellphone', 'mobile', 'phone_number'],
     },
     { column: 'email', field: 'email', example: '', help: '' },
@@ -176,20 +176,28 @@ export const IMPORT_COLUMNS: Record<ImportKind, ImportColumn[]> = {
   ],
 };
 
-/** Words operators use for vehicle and trailer types. */
+const valueKey = (v: string) => v.toLowerCase().replace(/[\s-]+/g, '_');
+
+/**
+ * Words operators use for vehicle and trailer types, plus the labels shown on screen. Ambiguous
+ * words are left out on purpose and get an error instead of a guess: "truck" (a horse or a
+ * rigid?) and "skeletal" (20 ft or 40 ft?).
+ */
 const VALUE_ALIASES: Record<string, string> = {
+  ...Object.fromEntries(
+    [...Object.entries(VEHICLE_KIND_LABELS), ...Object.entries(TRAILER_TYPE_LABELS)].flatMap(
+      ([value, label]) => [
+        [value, value],
+        [valueKey(label), value],
+      ],
+    ),
+  ),
   horse: 'truck_tractor',
-  truck_tractor: 'truck_tractor',
-  truck: 'rigid',
-  tri_axle: 'tri_axle',
   triaxle: 'tri_axle',
-  skeletal: 'skeletal_40',
   skel_20: 'skeletal_20',
   skel_40: 'skeletal_40',
   link: 'interlink',
-  tautliner: 'tautliner',
   taut_liner: 'tautliner',
-  flat_deck: 'flat_deck',
   flatdeck: 'flat_deck',
 };
 
@@ -261,6 +269,20 @@ async function loadLookups(tx: Tx, kind: ImportKind): Promise<Lookups> {
   };
 }
 
+/** True when every required column holds the template's example value. */
+function isTemplateExample(
+  columns: ImportColumn[],
+  byHeading: Map<string, ImportColumn>,
+  row: CsvRow,
+): boolean {
+  const byColumn = new Map<string, string>();
+  for (const [heading, value] of Object.entries(row.values)) {
+    const col = byHeading.get(heading);
+    if (col) byColumn.set(col.column, value.trim());
+  }
+  return columns.filter((c) => c.required).every((c) => c.example && byColumn.get(c.column) === c.example);
+}
+
 type Validated = { row: CsvRow; result: ImportRowResult; checked: Checked<unknown> };
 
 /** Parse and validate the whole file against what is already saved. Pure apart from the lookups. */
@@ -288,8 +310,7 @@ function validateFile(kind: ImportKind, text: string, lookups: Lookups) {
       if (!col) continue;
       columnOfField.set(col.field, col.column);
       let v = value;
-      if (col.field === 'kind' || col.field === 'trailerType')
-        v = VALUE_ALIASES[value.toLowerCase().replace(/[\s-]+/g, '_')] ?? value;
+      if (col.field === 'kind' || col.field === 'trailerType') v = VALUE_ALIASES[valueKey(value)] ?? value;
       if (col.field === 'homeDepotId' && v) {
         const id = lookups.depots.get(nameKey(v));
         if (!id)
@@ -310,6 +331,9 @@ function validateFile(kind: ImportKind, text: string, lookups: Lookups) {
       }
       form[col.field] = v;
     }
+    // The template's example row, left in by mistake, would otherwise import as a real record.
+    if (isTemplateExample(columns, byHeading, row))
+      errors.push({ column: columns[0]!.column, message: 'This is the template’s example row. Delete it.' });
     const checked: Checked<unknown> =
       kind === 'vehicles' ? checkVehicle(form) : kind === 'trailers' ? checkTrailer(form) : checkDriver(form);
     if (!checked.ok)

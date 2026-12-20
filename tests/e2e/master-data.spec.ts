@@ -94,7 +94,7 @@ test('fleet manager sets up the fleet; finance sees drivers without personal det
   // An odometer reading, attributed to the person who entered it.
   await fm.getByLabel('Odometer (km)').fill('412 345');
   await fm.getByRole('button', { name: 'Save reading' }).click();
-  await expect(fm.getByText(/Latest:\s*412\s345 km/)).toBeVisible();
+  await expect(fm.getByText(/Latest:\s*412,345 km/)).toBeVisible();
   await expect(fm.getByText(/Office, Lindiwe Fleet/)).toBeVisible();
 
   // A licence disc that expires in 10 days.
@@ -114,7 +114,7 @@ test('fleet manager sets up the fleet; finance sees drivers without personal det
   const row = fm.getByRole('row').filter({ hasText: 'ND 123-456' });
   await expect(row).toContainText('Licence disc');
   await expect(row).toContainText('Expires in 10 days');
-  await expect(row).toContainText('Blocks dispatch');
+  await expect(row).toContainText('Will block dispatch');
 
   // Import 5 drivers; 2 rows are wrong.
   await fm.getByRole('link', { name: 'Import', exact: true }).click();

@@ -79,7 +79,7 @@ export function SampleBanner({ show }: { show: boolean }) {
   if (!show) return null;
   return (
     <p role="note" className={`rounded-xl border px-3.5 py-2.5 text-sm font-semibold ${TONES.warn}`}>
-      SAMPLE DATA: some records here are examples, not your real fleet.
+      Sample data: some records on this page are examples, not your company’s records.
     </p>
   );
 }
@@ -271,7 +271,7 @@ export function FilterSelect({
 }
 
 export const ARCHIVE_FILTER_CHOICES = [
-  { value: 'active', label: 'In use' },
+  { value: 'active', label: 'Active' },
   { value: 'archived', label: 'Archived' },
   { value: 'all', label: 'All' },
 ];

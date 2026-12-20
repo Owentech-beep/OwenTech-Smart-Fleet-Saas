@@ -41,7 +41,7 @@ export default async function DocumentTypesPage() {
                     <span className="font-semibold">{t.name}</span>
                     {t.archivedAt ? <Badge tone="muted">Archived</Badge> : null}
                     {t.blocksDispatchWhenExpired ? (
-                      <Badge tone="warn">Blocks dispatch when expired</Badge>
+                      <Badge tone="warn">Will block dispatch when expired (from the trips release)</Badge>
                     ) : null}
                   </div>
                   <details>
@@ -60,8 +60,8 @@ export default async function DocumentTypesPage() {
         <DocumentTypeForm />
       </Panel>
       <p className="text-muted text-sm">
-        SmartFleet reminds you of the dates you record. Your company decides which documents it needs and
-        checks the legal requirements itself.
+        SmartFleet lists the expiry dates you record. It doesn’t send reminders yet. Your company decides
+        which documents it needs and checks the legal requirements itself.
       </p>
     </>
   );
