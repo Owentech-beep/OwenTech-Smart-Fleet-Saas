@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { readSession, type RequestMeta, type SessionState, type TenantContext } from '../data';
 import { tenantContextFrom } from './context';
+import { safeNext } from './safe-next';
 
 const PRODUCTION = process.env.NODE_ENV === 'production';
 /** `__Host-` binds the cookie to this exact host over HTTPS with path /. Browsers allow Secure on localhost. */
@@ -49,13 +50,8 @@ export const getAuth = cache(async (): Promise<Auth | null> => {
   return state ? { token, state } : null;
 });
 
-/** Only same-site relative paths, so `?next=` can't send anyone to another site. */
-export function safeNext(next: unknown, fallback = '/dashboard'): string {
-  if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) {
-    return fallback;
-  }
-  return next;
-}
+/** Only same-site paths, so `?next=` can't send anyone to another site (see safe-next.ts). */
+export { safeNext };
 
 /** The page being rendered, from src/proxy.ts. */
 async function currentPath(): Promise<string | undefined> {

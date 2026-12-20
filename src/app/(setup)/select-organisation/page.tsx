@@ -1,15 +1,19 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { listMyOrganisations } from '@/server/data';
 import { requireSignedIn } from '@/server/auth/session';
 import { signOutAction, switchOrganisationAction } from '../../_actions/auth';
 import { AuthFrame } from '../../_components/frame';
+import { Icon } from '../../_components/icons';
+import { focusRing } from '../../_components/styles';
+import { quietButton } from '../../_auth/styles';
 
 export const metadata: Metadata = { title: 'Choose a company · SmartFleet' };
 
 export default async function SelectOrganisationPage() {
-  const { state } = await requireSignedIn('/select-organisation');
+  const { token, state } = await requireSignedIn('/select-organisation');
   if (state.org) redirect('/dashboard');
-  const orgs = state.organisations;
+  const orgs = await listMyOrganisations(token);
   return (
     <AuthFrame
       title={orgs.length ? 'Choose a company' : 'You’re not in a company'}
@@ -20,16 +24,21 @@ export default async function SelectOrganisationPage() {
       }
     >
       {orgs.length ? (
-        <ul className="flex flex-col gap-2">
+        // Full-width rows, name then role, at least 48 px tall, with rules between them (§12).
+        <ul aria-label="Your companies" className="border-rule divide-rule divide-y border-y">
           {orgs.map((o) => (
             <li key={o.id}>
               <form action={switchOrganisationAction}>
                 <input type="hidden" name="orgId" value={o.id} />
                 <button
                   type="submit"
-                  className="border-line hover:border-ink w-full rounded-xl border px-4 py-3 text-left font-semibold"
+                  className={`hover:bg-hover flex min-h-12 w-full cursor-pointer items-center gap-3 px-2 py-2.5 text-left transition-[background-color] ${focusRing}`}
                 >
-                  {o.name}
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-ui text-ink break-words">{o.name}</span>
+                    <span className="text-small text-muted">{o.roleName}</span>
+                  </span>
+                  <Icon name="chevron-right" className="text-muted size-4 shrink-0" />
                 </button>
               </form>
             </li>
@@ -37,7 +46,7 @@ export default async function SelectOrganisationPage() {
         </ul>
       ) : null}
       <form action={signOutAction}>
-        <button type="submit" className="text-muted text-sm underline underline-offset-4">
+        <button type="submit" className={quietButton}>
           Sign out
         </button>
       </form>

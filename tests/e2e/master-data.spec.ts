@@ -26,7 +26,6 @@ async function signUpOwner(page: Page) {
   await page.getByRole('button', { name: 'Create workspace' }).click();
   await expect(page).toHaveURL(/\/account\/mfa/);
   await page.getByRole('button', { name: 'Show the code to scan' }).click();
-  await page.getByText(/Can.t scan\? Enter this key instead/).click();
   const secret = (await page.locator('code').first().innerText()).replace(/\s/g, '');
   await page.getByLabel('6-digit code from the app').fill(code(secret));
   await page.getByRole('button', { name: 'Turn on' }).click();

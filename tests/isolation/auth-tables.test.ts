@@ -2,17 +2,19 @@
 // each narrow context (ADR 0005). Another tenant's record must behave as if it doesn't exist.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  acceptInvitationAsSignedInUser,
   changeMemberRole,
   createInvitation,
   listAuditEvents,
   listMembers,
+  listMyOrganisations,
   listPendingInvitations,
   removeMember,
   revokeInvitation,
 } from '@/server/data';
 import { sha256 } from '@/server/auth/crypto';
 import { asRole } from '../helpers/db';
-import { addMember, newOwner, roleId, stepUp, uniqueEmail, type TestOwner } from '../helpers/auth';
+import { addMember, linkFrom, newOwner, roleId, stepUp, uniqueEmail, type TestOwner } from '../helpers/auth';
 
 let a: TestOwner;
 let b: TestOwner;
@@ -65,6 +67,26 @@ describe('IDOR through data functions: B’s IDs under A’s session return 404'
     const ctxB = await b.ctx();
     expect((await listMembers(ctxB)).map((m) => m.membershipId)).toContain(bMemberId);
     expect((await listPendingInvitations(ctxB)).map((i) => i.id)).toContain(bInviteId);
+  });
+
+  it('"Choose a company" lists only the user’s own companies, each with their own role', async () => {
+    // A fresh Owner (C) joins B as Finance: both companies, with the role held in each. A fresh
+    // one, because accepting switches the session's company and later tests use A's session.
+    const c = await newOwner('Isolation C');
+    const ctxB = await b.ctx();
+    const inv = await createInvitation(ctxB, { email: c.email, roleId: await roleId(ctxB, 'finance') });
+    await acceptInvitationAsSignedInUser(c.token, linkFrom(inv.path));
+    const mine = await listMyOrganisations(c.token);
+    expect(mine.map((o) => [o.id, o.roleName]).sort()).toEqual(
+      [
+        [c.orgId, 'Owner'],
+        [b.orgId, 'Finance'],
+      ].sort(),
+    );
+    // A's Owner never sees B or C.
+    expect((await listMyOrganisations(a.token)).map((o) => o.id)).toEqual([a.orgId]);
+    // A bad token sees nothing.
+    expect(await listMyOrganisations('x'.repeat(43))).toEqual([]);
   });
 });
 

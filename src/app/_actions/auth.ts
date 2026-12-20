@@ -90,11 +90,12 @@ export async function confirmMfaAction(prev: EnrolmentState, fd: FormData): Prom
   }
 }
 
-export async function signOutAction(): Promise<void> {
+/** Sign out, then go to sign-in, or to the form's local `next` path (an invitation link, say). */
+export async function signOutAction(fd?: FormData): Promise<void> {
   const token = await sessionToken();
   if (token) await signOut(token);
   await clearSessionCookie();
-  redirect('/sign-in');
+  redirect(safeNext(fd ? field(fd, 'next') : undefined, '/sign-in'));
 }
 
 export async function signOutOthersAction(): Promise<ActionState> {

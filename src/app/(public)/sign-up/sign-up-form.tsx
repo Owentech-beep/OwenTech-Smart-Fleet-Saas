@@ -2,6 +2,8 @@
 import { useActionState } from 'react';
 import { signUpAction } from '../../_actions/auth';
 import { Field, Message, SubmitButton } from '../../_components/form';
+import { PasswordField } from '../../_auth/password-field';
+import { finePrint } from '../../_auth/styles';
 
 export function SignUpForm() {
   const [state, action] = useActionState(signUpAction, {});
@@ -33,10 +35,9 @@ export function SignUpForm() {
         maxLength={120}
         defaultValue={state.values?.organisationName}
       />
-      <Field
+      <PasswordField
         label="Password"
         name="password"
-        type="password"
         autoComplete="new-password"
         required
         minLength={12}
@@ -44,8 +45,8 @@ export function SignUpForm() {
         hint="At least 12 characters. A short sentence works well."
       />
       <SubmitButton pending="Creating your workspace…">Create workspace</SubmitButton>
-      <p className="text-muted text-xs leading-relaxed">
-        Next you&apos;ll set up an authenticator app. Owners and Admins need one to protect the company&apos;s
+      <p className={finePrint}>
+        Next you’ll set up an authenticator app. Owners and Admins need one to protect the company’s
         data.
       </p>
     </form>

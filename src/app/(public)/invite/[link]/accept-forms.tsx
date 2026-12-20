@@ -2,6 +2,7 @@
 import { useActionState } from 'react';
 import { acceptAsSignedInUserAction, acceptWithNewAccountAction } from '../../../_actions/auth';
 import { Field, Message, SubmitButton } from '../../../_components/form';
+import { PasswordField } from '../../../_auth/password-field';
 
 export function AcceptNewAccountForm({ link, email }: { link: string; email: string }) {
   const [state, action] = useActionState(acceptWithNewAccountAction, {});
@@ -18,17 +19,16 @@ export function AcceptNewAccountForm({ link, email }: { link: string; email: str
         maxLength={120}
         defaultValue={state.values?.name}
       />
-      <Field
+      <PasswordField
         label="Choose a password"
         name="password"
-        type="password"
         autoComplete="new-password"
         required
         minLength={12}
         maxLength={128}
         hint="At least 12 characters. A short sentence works well."
       />
-      <SubmitButton pending="Joining…">Join</SubmitButton>
+      <SubmitButton pending="Joining…">Join company</SubmitButton>
     </form>
   );
 }
@@ -39,7 +39,7 @@ export function AcceptAsUserForm({ link }: { link: string }) {
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="link" value={link} />
       <Message error={state.error} />
-      <SubmitButton pending="Joining…">Join</SubmitButton>
+      <SubmitButton pending="Joining…">Join company</SubmitButton>
     </form>
   );
 }

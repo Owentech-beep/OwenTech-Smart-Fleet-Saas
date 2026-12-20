@@ -104,6 +104,7 @@ const PATHS = {
       <path d="M3.75 12.25l8.5-8.5" />
     </>
   ),
+  copy: <path d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3" />,
   archive: <path d="M1.5 2.5h13V6h-13zM2.5 6v7.5h11V6M6 9h4" />,
   lock: <path d="M3 7h10v7.5H3zM5 7V5a3 3 0 0 1 6 0v2M8 10v1.75" />,
   live: (

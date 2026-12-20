@@ -428,6 +428,44 @@ export async function switchOrganisation(
   });
 }
 
+export interface MyOrganisation extends OrgSummary {
+  roleName: string;
+}
+
+/**
+ * The companies the signed-in user is an active member of, each with the user's own role there,
+ * for "Choose a company" (blueprint §12). Roles are readable only inside their organisation, so
+ * the context is set to each of the user's own organisations in turn, as auditForUser does. The
+ * organisation IDs come from the user's memberships, never from the request.
+ */
+export async function listMyOrganisations(token: string): Promise<MyOrganisation[]> {
+  return withContext({}, async (tx) => {
+    const session = await openVerifiedSession(tx, token);
+    if (!session) return [];
+    const found: MyOrganisation[] = [];
+    for (const orgId of await ownActiveOrgIds(tx, session.userId)) {
+      await setContext(tx, { orgId });
+      const [row] = await tx
+        .select({ id: s.organisations.id, name: s.organisations.name, roleName: s.roles.name })
+        .from(s.memberships)
+        .innerJoin(s.organisations, eq(s.organisations.id, s.memberships.organisationId))
+        .innerJoin(
+          s.roles,
+          and(eq(s.roles.organisationId, s.memberships.organisationId), eq(s.roles.id, s.memberships.roleId)),
+        )
+        .where(
+          and(
+            eq(s.memberships.organisationId, orgId),
+            eq(s.memberships.userId, session.userId),
+            eq(s.memberships.status, 'active'),
+          ),
+        );
+      if (row) found.push(row);
+    }
+    return found.sort((a, b) => a.name.localeCompare(b.name, 'en-ZA'));
+  });
+}
+
 export interface SessionListItem {
   id: string;
   current: boolean;

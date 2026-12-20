@@ -38,7 +38,6 @@ test('owner onboarding, invitation and role-based access', async ({ page, browse
   await expect(page).toHaveURL(/\/account\/mfa/);
   await page.getByRole('button', { name: 'Show the code to scan' }).click();
   await expect(page.getByRole('img', { name: /QR code/ })).toBeVisible();
-  await page.getByText(/Can.t scan\? Enter this key instead/).click();
   const secret = (await page.locator('code').first().innerText()).replace(/\s/g, '');
   await page.getByLabel('6-digit code from the app').fill(code(secret));
   await page.getByRole('button', { name: 'Turn on' }).click();
@@ -70,7 +69,10 @@ test('owner onboarding, invitation and role-based access', async ({ page, browse
   const other = await browser.newContext();
   const d = await other.newPage();
   await d.goto(link);
-  await expect(d.getByText(/invited to join/)).toContainText('Dispatcher');
+  // The offer is summarised before anything is asked: company and role.
+  const offer = d.getByRole('region', { name: 'Invitation' });
+  await expect(offer).toContainText(`Durban Box Haulage ${id}`);
+  await expect(offer).toContainText('Dispatcher');
   await d.getByLabel('Your name').fill('Sipho Dispatcher');
   await d.getByLabel('Choose a password').fill(PASSWORD);
   await d.getByRole('button', { name: 'Join' }).click();
@@ -87,7 +89,7 @@ test('owner onboarding, invitation and role-based access', async ({ page, browse
 
   // The used link no longer works.
   await d.goto(link);
-  await expect(d.getByText(/already been used/)).toBeVisible();
+  await expect(d.getByRole('heading', { name: 'This invitation has been used' })).toBeVisible();
   await other.close();
 
   // The Owner sees both people and the history.

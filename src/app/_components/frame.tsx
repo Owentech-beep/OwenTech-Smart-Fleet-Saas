@@ -71,7 +71,8 @@ export function AuthFrame({
 }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[2fr_3fr]">
-      <aside className="bg-shell text-on-shell hidden flex-col justify-between gap-8 p-10 lg:flex">
+      {/* The right edge keeps the panel distinct from the ground in dark mode (§4.2). */}
+      <aside className="bg-shell text-on-shell border-rule hidden flex-col justify-between gap-8 border-r p-10 lg:flex">
         <Wordmark onShell />
         <p className="text-heading max-w-sm font-medium">
           SmartFleet keeps your vehicles, trailers, drivers, customers and locations in one register, with
@@ -82,12 +83,13 @@ export function AuthFrame({
       </aside>
       <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-10 sm:px-6">
         <div className="w-full max-w-auth lg:hidden">
-          <Wordmark className="text-ink" />
+          <Wordmark className="text-ink pointer-coarse:min-h-11" />
         </div>
         <section className="bg-surface border-rule flex w-full max-w-auth flex-col gap-5 rounded-sm border p-6 sm:p-8 [&_button[type=submit]]:w-full">
           <header className="flex flex-col gap-2">
-            <h1 className="text-title max-sm:text-title-sm">{title}</h1>
-            {intro ? <div className="text-muted">{intro}</div> : null}
+            {/* overflow-wrap: anywhere, so an unbroken company name or email wraps inside the panel. */}
+            <h1 className="text-title max-sm:text-title-sm [overflow-wrap:anywhere]">{title}</h1>
+            {intro ? <div className="text-muted [overflow-wrap:anywhere]">{intro}</div> : null}
           </header>
           {children}
         </section>
