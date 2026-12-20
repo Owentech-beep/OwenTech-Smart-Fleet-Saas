@@ -13,7 +13,8 @@ import {
   sha256,
   verifyPassword,
 } from '../auth/crypto';
-import { SYSTEM_ROLES, requiresMfa } from '../auth/permissions';
+import { SYSTEM_ROLES, effectivePermissions, requiresMfa } from '../auth/permissions';
+import { ensureSystemDocumentTypes } from './documents';
 import { hashRecoveryCode, newRecoveryCodes, newTotpSecret, otpauthUri, verifyTotp } from '../auth/totp';
 import { ConflictError, ValidationError } from '../errors';
 import type { Tx } from './db';
@@ -104,7 +105,7 @@ export interface SignUpInput {
   organisationName: string;
 }
 
-/** Creates the user, the organisation (14-day trial), its 8 system roles, the Owner membership and a session. */
+/** Creates the user, the organisation (14-day trial), its 8 system roles and document types, the Owner membership and a session. */
 export async function signUp(
   input: SignUpInput,
   meta: RequestMeta = {},
@@ -141,6 +142,7 @@ export async function signUp(
         })),
       )
       .returning({ id: s.roles.id, key: s.roles.key });
+    await ensureSystemDocumentTypes(tx, orgId);
     const ownerRole = roleRows.find((r) => r.key === 'owner')!;
     await tx
       .insert(s.memberships)
@@ -338,6 +340,7 @@ export async function readSession(token: string): Promise<SessionState | null> {
           roleKey: s.roles.key,
           roleName: s.roles.name,
           permissions: s.roles.permissions,
+          isSystem: s.roles.isSystem,
         })
         .from(s.memberships)
         .innerJoin(s.organisations, eq(s.organisations.id, s.memberships.organisationId))
@@ -361,7 +364,7 @@ export async function readSession(token: string): Promise<SessionState | null> {
           trialEndsAt: row.trialEndsAt,
         };
         role = { key: row.roleKey, name: row.roleName };
-        permissions = row.permissions;
+        permissions = effectivePermissions({ ...row, key: row.roleKey });
       } else {
         activeOrgId = null;
       }

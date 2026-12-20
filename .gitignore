@@ -13,6 +13,9 @@ test-results/
 .pgdata/
 *.pgdata/
 
+# Uploaded document scans in development (the local file store)
+.storage/
+
 # Real configuration and secrets (templates like .env.example are committed)
 .env
 .env.*

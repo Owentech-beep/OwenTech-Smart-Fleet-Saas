@@ -11,6 +11,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   unique,
@@ -39,8 +40,11 @@ export const organisations = pgTable(
     status: text('status', { enum: ORGANISATION_STATUSES }).notNull().default('trial'),
     trialEndsAt: tstz('trial_ends_at').notNull(),
     createdAt: tstz('created_at').notNull().defaultNow(),
+    /** Documents expiring within this many days appear in the expiring list (M2). */
+    expiryWarningDays: smallint('expiry_warning_days').notNull().default(30),
   },
   (t) => [
+    check('organisations_expiry_warning_days', sql`${t.expiryWarningDays} between 1 and 180`),
     check('organisations_name_length', sql`char_length(${t.name}) between 2 and 120`),
     check(
       'organisations_status_valid',

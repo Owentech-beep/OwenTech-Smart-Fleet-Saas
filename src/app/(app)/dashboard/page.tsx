@@ -9,7 +9,28 @@ export const metadata: Metadata = { title: 'Dashboard · SmartFleet' };
 export default async function DashboardPage() {
   const { state } = await requireTenant('/dashboard');
   const org = state.org!;
-  const canInvite = state.permissions.includes('users.invite');
+  const has = (p: string) => state.permissions.includes(p);
+  const steps = [
+    { href: '/locations', label: 'Add your depots and the terminals you use', show: has('locations.manage') },
+    {
+      href: '/fleet/vehicles',
+      label: 'Add your trucks and trailers, or import them from a spreadsheet',
+      show: has('fleet.manage'),
+    },
+    { href: '/drivers', label: 'Add your drivers', show: has('fleet.manage') && has('drivers.pii.view') },
+    {
+      href: '/fleet/documents',
+      label: 'See licence discs, roadworthies and PrDPs that expire soon',
+      show: has('fleet.view') || has('drivers.contact.view'),
+    },
+    { href: '/customers', label: 'Add your customers and their sites', show: has('customers.manage') },
+    {
+      href: '/settings/members',
+      label: 'Invite your dispatchers, fleet manager and drivers',
+      show: has('users.invite'),
+    },
+    { href: '/account', label: 'Check your account and signed-in devices', show: true },
+  ].filter((s) => s.show);
   return (
     <>
       <PageHeader
@@ -17,25 +38,17 @@ export default async function DashboardPage() {
         intro={`Free trial until ${formatDate(org.trialEndsAt, org.timezone)}.`}
       />
       <Panel
-        title="Your workspace is ready"
-        intro="Trucks, trailers, drivers and trips arrive in the next releases. For now you can set up who works here."
+        title="Set up your company"
+        intro="Add the things your work runs on. Trips, shipments and the driver app arrive in the next releases."
       >
         <ul className="flex flex-col gap-3">
-          {canInvite ? (
-            <li>
-              <Link
-                href="/settings/members"
-                className="text-accent-ink font-semibold underline underline-offset-4"
-              >
-                Invite your dispatchers, fleet manager and drivers
+          {steps.map((s) => (
+            <li key={s.href}>
+              <Link href={s.href} className="text-accent-ink font-semibold underline underline-offset-4">
+                {s.label}
               </Link>
             </li>
-          ) : null}
-          <li>
-            <Link href="/account" className="text-accent-ink font-semibold underline underline-offset-4">
-              Check your account and signed-in devices
-            </Link>
-          </li>
+          ))}
         </ul>
       </Panel>
     </>

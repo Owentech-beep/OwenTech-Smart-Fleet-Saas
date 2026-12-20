@@ -12,6 +12,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The worker and tests run outside Next; keep these packages out of the server bundle.
   serverExternalPackages: ['pg', 'pg-boss'],
+  experimental: {
+    serverActions: {
+      // Document scans are up to 10 MB (src/domain/files.ts), plus multipart overhead. Also covers a
+      // full 1 MB CSV import, which is sent again with the confirmation.
+      bodySizeLimit: '11mb',
+    },
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

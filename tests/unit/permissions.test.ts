@@ -54,10 +54,23 @@ const MATRIX: Record<string, Row> = {
     [R]: ['fleet.view.own_vehicle'],
     [N]: ['fleet.costs.view'],
   },
+  'Drivers: name, code and status': all([O, A, M, D, F, N], ['drivers.view']),
   'Driver personal data': {
     ...all([O, A, M, F], ['drivers.pii.view', 'drivers.contact.view']),
     [D]: ['drivers.contact.view'],
     [R]: ['drivers.pii.self'],
+  },
+  'Customers and their sites': {
+    ...all([O, A, M, D, F, N], ['customers.view']),
+    ...all([O, A, M, D], ['customers.view', 'customers.manage']),
+  },
+  'Locations (depots, terminals)': {
+    ...all([O, A, M, D, F, N], ['locations.view']),
+    ...all([O, A, M, F], ['locations.view', 'locations.manage']),
+  },
+  'Subcontractors': {
+    ...all([O, A, M, D, F, N], ['subcontractors.view']),
+    ...all([O, A, M, F], ['subcontractors.view', 'subcontractors.manage']),
   },
   'Current location': {
     ...all([O, A, M, D, F], ['location.current.view']),

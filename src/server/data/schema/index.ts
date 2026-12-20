@@ -4,3 +4,4 @@
 // on (organisation_id, id), and in the same migration ENABLE + FORCE ROW LEVEL SECURITY with a
 // policy on `organisation_id = app.current_org_id()`. The RLS meta-test fails the build otherwise.
 export * from './tenancy';
+export * from './master';

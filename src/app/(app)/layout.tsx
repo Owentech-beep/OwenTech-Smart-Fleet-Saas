@@ -12,9 +12,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const has = (p: string) => state.permissions.includes(p);
   const nav = [
     { href: '/dashboard', label: 'Dashboard', show: true },
+    {
+      href: has('fleet.view') || has('fleet.costs.view') ? '/fleet/vehicles' : '/fleet/documents',
+      match: '/fleet',
+      label: 'Fleet',
+      show: has('fleet.view') || has('fleet.costs.view') || has('drivers.contact.view'),
+    },
+    { href: '/drivers', label: 'Drivers', show: has('drivers.view') },
+    { href: '/customers', label: 'Customers', show: has('customers.view') },
+    { href: '/locations', label: 'Locations', show: has('locations.view') },
+    { href: '/subcontractors', label: 'Subcontractors', show: has('subcontractors.view') },
     { href: '/settings/members', label: 'Members', show: has('users.view') },
     { href: '/settings/audit', label: 'Audit log', show: has('audit.view') },
     { href: '/settings/organisation', label: 'Company settings', show: has('org.settings.view') },
+    { href: '/settings/document-types', label: 'Document types', show: has('fleet.manage') },
     { href: '/account', label: 'Your account', show: true },
   ].filter((n) => n.show);
   const others = state.organisations.filter((o) => o.id !== org.id);
@@ -54,7 +65,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
         <nav aria-label="Main" className="flex flex-row flex-wrap gap-1 lg:flex-col">
           {nav.map((n) => (
-            <NavLink key={n.href} href={n.href}>
+            <NavLink key={n.href} href={n.href} match={'match' in n ? n.match : undefined}>
               {n.label}
             </NavLink>
           ))}

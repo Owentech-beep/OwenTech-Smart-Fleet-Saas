@@ -2,8 +2,19 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-export function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
-  const active = usePathname() === href;
+/** Active on its own page and the pages under it (or under `match`, for a section). */
+export function NavLink({
+  href,
+  match,
+  children,
+}: {
+  href: string;
+  match?: string;
+  children: React.ReactNode;
+}) {
+  const path = usePathname();
+  const root = match ?? href;
+  const active = path === href || path === root || path.startsWith(`${root}/`);
   return (
     <Link
       href={href}

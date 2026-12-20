@@ -140,7 +140,11 @@ Permission checks use permission strings such as `order.dispatch`, never role na
 | Override a dispatch conflict | ● | ● | ● | ◐ ⁶ | — | — | — | — | — |
 | Trip events, inspections, POD | ◐ ⁴ | ◐ ⁴ | ◐ ⁴ | ◐ ⁴ | ◐ ⁴ | ◐ assigned | — | — | — |
 | Vehicles, maintenance, documents | ● | ● | ● | ◐ read | ● | ◐ own vehicle | ◐ costs | — | ◐ grant |
+| Drivers: name, code and status | ● | ● | ● | ● | ● | — | ● | — | ◐ grant |
 | Driver personal data | ● | ● | ● | ◐ name and phone | ● | ◐ self | — | — | ◐ grant |
+| Customers and their sites | ● | ● | ● | ● | ◐ read | — | ◐ read | — | ◐ grant |
+| Locations (depots, terminals) | ● | ● | ● | ◐ read | ● | — | ◐ read | — | ◐ grant |
+| Subcontractors | ● | ● | ● | ◐ read | ● | — | ◐ read | — | ◐ grant |
 | Current location | ● | ● | ● | ● | ● | ◐ self | — | ◐ coarse ⁵ | — |
 | Location history over 24 h | ● | ● | ● | ◐ active trips | ● | — | — | — | — |
 | POD view and download | ● | ● | ● | ● | ◐ | ◐ own | ● | ◐ own | ◐ grant |

@@ -73,4 +73,4 @@ Where the reviews disagreed with the PRD or with each other, I decided as follow
 2. Show the prototype to two or three operators (PRD Phase 0) and note what they ignore or ask for.
 3. Done: M0 foundations ([plan](features/M0-foundations.md)), CI green on GitHub.
 4. Done: M1 tenancy, auth, roles and audit ([plan](features/M1-tenancy-auth-roles-audit.md), [ADR 0005](../adr/0005-authentication-and-sessions.md)).
-5. Plan M2 (master data) with `/plan-feature M2`.
+5. Built, awaiting Owen's review: M2 master data ([plan and outcome](features/M2-master-data.md), approved and built 20 Dec 2026).

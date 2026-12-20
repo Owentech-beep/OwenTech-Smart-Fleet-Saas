@@ -50,7 +50,68 @@ function describe(e: AuditEntry): string {
     case 'member.removed':
       return `Removed ${who}`;
     default:
-      return e.action;
+      return describeMasterData(e) ?? e.action;
+  }
+}
+
+const RECORD: Record<string, string> = {
+  location: 'place',
+  customer: 'customer',
+  subcontractor: 'subcontractor',
+  vehicle: 'vehicle',
+  trailer: 'trailer',
+  driver: 'driver',
+  document_type: 'document type',
+};
+const VERB: Record<string, string> = {
+  created: 'Added',
+  updated: 'Changed',
+  archived: 'Archived',
+  restored: 'Restored',
+};
+
+/** Master data (M2): "Added vehicle ND 123-456", "Changed driver D014 (phone, notes)". */
+function describeMasterData(e: AuditEntry): string | null {
+  const d = e.details as Record<string, unknown>;
+  const [record, verb] = e.action.split('.');
+  const str = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+  const changed = Array.isArray(d.changed) && d.changed.length ? ` (${d.changed.join(', ')})` : '';
+  const reason = d.reason ? `: ${str(d.reason)}` : '';
+  if (record && verb && RECORD[record] && VERB[verb]) {
+    const label = str(d.name) || str(d.registration) || str(d.driverCode);
+    return `${VERB[verb]} ${RECORD[record]}${label ? ` ${label}` : ''}${changed}${reason}`;
+  }
+  switch (e.action) {
+    case 'location.starter_terminals_added':
+      return `Added ${str(d.added)} starter container terminals`;
+    case 'odometer.rolled_back':
+      return `Recorded a lower odometer reading (${str(d.readingKm)} km)${reason}`;
+    case 'odometer.corrected':
+      return `Corrected an odometer reading to ${str(d.readingKm)} km`;
+    case 'document.added':
+      return `Added ${str(d.type)} to a ${e.targetType ?? 'record'}`;
+    case 'document.updated':
+      return `Corrected a ${e.targetType ?? ''} document${changed}`;
+    case 'document.renewed':
+      return `Recorded a renewed ${str(d.type)}`;
+    case 'document.archived':
+      return `Archived a ${e.targetType ?? ''} document${reason}`;
+    case 'document.restored':
+      return `Restored a ${e.targetType ?? ''} document`;
+    case 'document.file_attached':
+      return `Attached a scan to a ${e.targetType ?? ''} document`;
+    case 'document.file_replaced':
+      return `Replaced a ${e.targetType ?? ''} document scan`;
+    case 'document.file_viewed':
+      return 'Downloaded a driver document scan';
+    case 'organisation.expiry_warning_days_changed':
+      return `Changed the expiry warning from ${str(d.before)} to ${str(d.after)} days`;
+    case 'import.vehicles':
+    case 'import.trailers':
+    case 'import.drivers':
+      return `Imported ${str(d.imported)} ${e.action.slice(7)} from ${str(d.fileName)}${d.skipped ? ` (${str(d.skipped)} rows skipped)` : ''}`;
+    default:
+      return null;
   }
 }
 
@@ -68,7 +129,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader
         title="Audit log"
-        intro="Sign-ins, invitations, role changes and settings changes in your company. Nobody can edit or delete these records, including OwenTech."
+        intro="Sign-ins, invitations, role changes, settings and record changes in your company. Nobody can edit or delete these records, including OwenTech."
       />
       <Panel>
         {events.length === 0 ? (

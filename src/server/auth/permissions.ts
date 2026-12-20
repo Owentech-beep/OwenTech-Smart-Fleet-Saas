@@ -35,6 +35,14 @@ export const PERMISSIONS = [
   'fleet.view.own_vehicle',
   'fleet.manage',
   'fleet.costs.view',
+  // Master data (M2)
+  'drivers.view',
+  'customers.view',
+  'customers.manage',
+  'locations.view',
+  'locations.manage',
+  'subcontractors.view',
+  'subcontractors.manage',
   // Driver personal data and location
   'drivers.pii.view',
   'drivers.contact.view',
@@ -83,7 +91,12 @@ const OFFICE_OPS: Permission[] = [
   'trips.dispatch',
   'trip.events.proxy',
   'fleet.view',
+  'drivers.view',
   'drivers.contact.view',
+  'customers.view',
+  'customers.manage',
+  'locations.view',
+  'subcontractors.view',
   'location.current.view',
   'pod.view',
   'ai.use',
@@ -95,6 +108,8 @@ const MANAGER: Permission[] = [
   'dispatch.override.overlap',
   'fleet.manage',
   'fleet.costs.view',
+  'locations.manage',
+  'subcontractors.manage',
   'drivers.pii.view',
   'location.history.view',
   'expenses.view',
@@ -157,8 +172,14 @@ export const SYSTEM_ROLES: readonly RoleTemplate[] = [
       'fleet.view',
       'fleet.manage',
       'fleet.costs.view',
+      'drivers.view',
       'drivers.pii.view',
       'drivers.contact.view',
+      'customers.view',
+      'locations.view',
+      'locations.manage',
+      'subcontractors.view',
+      'subcontractors.manage',
       'location.current.view',
       'location.history.view',
       'pod.view.limited',
@@ -191,6 +212,10 @@ export const SYSTEM_ROLES: readonly RoleTemplate[] = [
       'billing.view',
       'orders.view',
       'fleet.costs.view',
+      'drivers.view',
+      'customers.view',
+      'locations.view',
+      'subcontractors.view',
       'pod.view',
       'expenses.view',
       'expenses.manage',
@@ -210,6 +235,23 @@ export function roleTemplate(key: RoleKey): RoleTemplate {
   const r = SYSTEM_ROLES.find((x) => x.key === key);
   if (!r) throw new Error(`Unknown role ${key}`);
   return r;
+}
+
+/**
+ * A system role's permissions come from the template in this file, not from the copy stored on the
+ * role row, so a permission added in a later milestone reaches every existing organisation without
+ * a data migration. Custom roles (M10) use their stored list.
+ */
+export function effectivePermissions(role: {
+  key: string;
+  isSystem: boolean;
+  permissions: readonly string[];
+}): string[] {
+  if (role.isSystem) {
+    const template = SYSTEM_ROLES.find((r) => r.key === role.key);
+    if (template) return [...template.permissions];
+  }
+  return [...role.permissions];
 }
 
 /**
