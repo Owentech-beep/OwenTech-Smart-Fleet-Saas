@@ -15,7 +15,16 @@ import {
   registrationKey,
   vinWarning,
 } from '@/domain/identifiers';
-import { addDays, daysBetween, expiryLabel, expiryStatus, parseSaDate, todayIn } from '@/domain/dates';
+import {
+  addDays,
+  daysBetween,
+  expiryLabel,
+  expiryStatus,
+  formatDay,
+  parseSaDate,
+  todayIn,
+  validUntilLabel,
+} from '@/domain/dates';
 import {
   checkOdometerReading,
   effectiveReadings,
@@ -177,6 +186,13 @@ describe('dates and expiry', () => {
     expect(expiryLabel(expiryStatus('2027-01-09', today, 30))).toBe('Expired yesterday');
     expect(expiryLabel(expiryStatus('2027-01-10', today, 30))).toBe('Expires today');
     expect(expiryLabel(expiryStatus('2027-01-15', today, 30))).toBe('Expires in 5 days');
+  });
+
+  it('writes calendar dates with a short month, and "Valid until" for detail pages', () => {
+    expect(formatDay('2027-03-12')).toBe('12 Mar 2027');
+    expect(formatDay('2026-12-01')).toBe('1 Dec 2026');
+    expect(formatDay('2027-09-30')).toBe('30 Sep 2027'); // never "Sept", whatever the ICU
+    expect(validUntilLabel('2027-03-12')).toBe('Valid until 12 Mar 2027');
   });
 });
 

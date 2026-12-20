@@ -47,6 +47,17 @@ export function parseSaDate(raw: string): string | null {
   return isIsoDate(iso) ? iso : null;
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * A calendar date (`YYYY-MM-DD`) as South Africans read it: "12 Mar 2027" (blueprint §5). Built by
+ * hand, not from the locale, so Node and browsers agree whatever their ICU version.
+ */
+export function formatDay(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return `${d} ${MONTHS[m! - 1]} ${y}`;
+}
+
 export type ExpiryState = 'no_expiry' | 'expired' | 'due' | 'valid';
 
 export interface ExpiryStatus {
@@ -79,6 +90,11 @@ export function expiryLabel(s: ExpiryStatus): string {
     case 'valid':
       return 'Valid';
   }
+}
+
+/** For detail pages: "Valid until 12 Mar 2027" (blueprint §8.2). Lists keep the short "Valid". */
+export function validUntilLabel(expiresOn: string): string {
+  return `Valid until ${formatDay(expiresOn)}`;
 }
 
 /** Offset of a time zone from UTC at an instant, in minutes (Johannesburg: +120). */

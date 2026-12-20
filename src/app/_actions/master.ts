@@ -337,7 +337,7 @@ export async function saveDocumentTypeAction(_prev: ActionState, fd: FormData): 
     else await createDocumentType(ctx, v, await requestMeta());
     return { notice: id ? 'Saved.' : 'Document type added.' };
   });
-  revalidatePath('/settings/document-types');
+  revalidatePath('/fleet/document-types');
   return r;
 }
 
@@ -346,7 +346,7 @@ export async function archiveDocumentTypeAction(_prev: ActionState, fd: FormData
     await setDocumentTypeArchived(ctx, field(fd, 'id'), archived(fd), await requestMeta());
     return { notice: archived(fd) ? 'Archived.' : 'Restored.' };
   });
-  revalidatePath('/settings/document-types');
+  revalidatePath('/fleet/document-types');
   return r;
 }
 
@@ -356,7 +356,7 @@ export async function expiryWarningDaysAction(_prev: ActionState, fd: FormData):
     return { notice: 'Saved.' };
   });
   revalidatePath('/fleet/documents');
-  revalidatePath('/settings/document-types');
+  revalidatePath('/fleet/document-types');
   return r;
 }
 

@@ -138,3 +138,4 @@ export {
   type ImportResult,
   type ImportRowResult,
 } from './imports';
+export { dashboardCounts, type AvailabilityCounts, type DashboardCounts } from './dashboard';

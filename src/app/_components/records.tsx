@@ -1,147 +1,386 @@
-// Display pieces for record lists and detail pages (M2). Statuses are shown as text with an icon,
-// never colour alone (CLAUDE.md rule 2).
+// Display pieces for record lists and detail pages (blueprint §8, §9.4 to §9.6, §9.9, §9.10).
+// Status is text plus icon in three tiers (plate, marked, matte), never colour alone (CLAUDE.md
+// rule 2). Server-safe: no hooks, no 'use client'.
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { ExpiryStatus } from '@/domain/dates';
-import { expiryLabel } from '@/domain/dates';
+import { expiryLabel, formatDay, validUntilLabel } from '@/domain/dates';
+import { parseContainerNumber } from '@/domain/iso6346';
+import { formatInteger } from '@/domain/format';
 import { AVAILABILITY_LABELS, type Availability } from '@/domain/master-data';
+import { Icon, type IconName } from './icons';
+import {
+  buttonClass,
+  controlHeight,
+  focusRing,
+  inputClass,
+  toneToVariant,
+  type ButtonVariant,
+  type LegacyTone,
+} from './styles';
 
-type Tone = 'ok' | 'warn' | 'bad' | 'muted';
+/* ---------------------------------------------------------------- Status (§8.1) */
 
-const TONES: Record<Tone, string> = {
-  ok: 'border-emerald-700/30 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200',
-  warn: 'border-amber-600/40 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100',
-  bad: 'border-red-700/30 bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200',
-  muted: 'border-line bg-canvas text-muted',
+/**
+ * The status tiers (§8.1).
+ * - Plate: someone must act. `plate-signal` (yellow) or `plate-critical` (red). At most one per row.
+ * - Marked: a notable known state, no action due. `marked-warning` or `marked-critical`.
+ * - Matte: normal or neutral. `matte` (ink) or `matte-muted`.
+ * - `sample`: the Sample mark (§8.4), a marked warning with a dashed edge.
+ * Never blue (blue means "you can act here"), never animated.
+ */
+export type StatusKind =
+  | 'plate-signal'
+  | 'plate-critical'
+  | 'marked-warning'
+  | 'marked-critical'
+  | 'matte'
+  | 'matte-muted'
+  | 'sample';
+
+const STATUS_STYLES: Record<StatusKind, string> = {
+  'plate-signal': 'border-signal-edge bg-signal text-on-signal',
+  'plate-critical': 'border-critical-edge bg-critical text-on-critical',
+  'marked-warning': 'border-transparent bg-warning-subtle text-warning-ink',
+  'marked-critical': 'border-transparent bg-critical-subtle text-critical-text',
+  matte: 'border-transparent text-ink',
+  'matte-muted': 'border-transparent text-muted',
+  sample: 'border-dashed border-signal-edge bg-warning-subtle text-warning-ink',
 };
 
-const ICONS: Record<Tone, ReactNode> = {
-  ok: <path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />,
-  warn: (
-    <>
-      <path d="M8 2l6.5 12h-13z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M8 6.5v3.5M8 12v.01" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </>
-  ),
-  bad: (
-    <>
-      <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </>
-  ),
-  muted: <circle cx="8" cy="8" r="2.5" fill="currentColor" />,
-};
-
-export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
+export function StatusMark({
+  kind,
+  icon,
+  children,
+}: {
+  kind: StatusKind;
+  icon: IconName;
+  children: ReactNode;
+}) {
   return (
     <span
-      className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${TONES[tone]}`}
+      data-status={kind}
+      className={`font-data text-plate inline-flex w-fit max-w-full items-center gap-1.5 rounded-xs border px-1.5 py-0.5 align-middle ${STATUS_STYLES[kind]}`}
     >
-      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16">
-        {ICONS[tone]}
-      </svg>
-      {children}
+      <Icon name={icon} className="size-4 shrink-0" />
+      <span className="min-w-0">{children}</span>
     </span>
   );
 }
 
+type Tone = 'ok' | 'warn' | 'bad' | 'muted';
+
+const LEGACY: Record<Tone, [StatusKind, IconName]> = {
+  ok: ['matte', 'circle-check'],
+  warn: ['marked-warning', 'triangle-alert'],
+  bad: ['marked-critical', 'octagon-x'],
+  muted: ['matte-muted', 'circle-dash'],
+};
+
+/**
+ * The older tone names, mapped onto the tiers: ok → matte (fine is matte), warn and bad → marked,
+ * muted → matte muted. New code uses StatusMark, or the specific badges below.
+ */
+export function Badge({ tone, icon, children }: { tone: Tone; icon?: IconName; children: ReactNode }) {
+  const [kind, defaultIcon] = LEGACY[tone];
+  return (
+    <StatusMark kind={kind} icon={icon ?? defaultIcon}>
+      {children}
+    </StatusMark>
+  );
+}
+
+/** Record status (§8.3): "Active" or "Archived" ("Inactive" for drivers, if their filter says so). */
+export function RecordStatus({
+  archived,
+  archivedLabel = 'Archived',
+}: {
+  archived: boolean;
+  archivedLabel?: string;
+}) {
+  return archived ? (
+    <StatusMark kind="matte-muted" icon="archive">
+      {archivedLabel}
+    </StatusMark>
+  ) : (
+    <StatusMark kind="matte" icon="circle-check">
+      Active
+    </StatusMark>
+  );
+}
+
+/** Availability (§8.3): set by a person, so it is marked, never a plate. "Operational" is matte. */
 export function AvailabilityBadge({ value, archived }: { value: Availability; archived?: boolean }) {
-  if (archived) return <Badge tone="muted">Archived</Badge>;
-  const tone: Tone = value === 'available' ? 'ok' : value === 'in_maintenance' ? 'warn' : 'bad';
-  return <Badge tone={tone}>{AVAILABILITY_LABELS[value]}</Badge>;
+  if (archived) return <RecordStatus archived />;
+  const [kind, icon]: [StatusKind, IconName] =
+    value === 'available'
+      ? ['matte', 'circle-check']
+      : value === 'in_maintenance'
+        ? ['marked-warning', 'wrench']
+        : ['marked-critical', 'circle-slash'];
+  return (
+    <StatusMark kind={kind} icon={icon}>
+      {AVAILABILITY_LABELS[value]}
+    </StatusMark>
+  );
 }
 
-export function ExpiryBadge({ status }: { status: ExpiryStatus }) {
-  const tone: Tone =
-    status.state === 'expired'
-      ? 'bad'
-      : status.state === 'due'
-        ? 'warn'
-        : status.state === 'valid'
-          ? 'ok'
-          : 'muted';
-  return <Badge tone={tone}>{expiryLabel(status)}</Badge>;
+/**
+ * Document expiry (§8.2): expired is a critical plate, due a signal plate, valid and no expiry are
+ * matte. Pass `expiresOn` on detail pages to read "Valid until 12 Mar 2027".
+ */
+export function ExpiryBadge({ status, expiresOn }: { status: ExpiryStatus; expiresOn?: string | null }) {
+  switch (status.state) {
+    case 'expired':
+      return (
+        <StatusMark kind="plate-critical" icon="octagon-x">
+          {expiryLabel(status)}
+        </StatusMark>
+      );
+    case 'due':
+      return (
+        <StatusMark kind="plate-signal" icon="triangle-alert">
+          {expiryLabel(status)}
+        </StatusMark>
+      );
+    case 'valid':
+      return (
+        <StatusMark kind="matte" icon="check">
+          {expiresOn ? validUntilLabel(expiresOn) : expiryLabel(status)}
+        </StatusMark>
+      );
+    case 'no_expiry':
+      return (
+        <StatusMark kind="matte-muted" icon="circle-dash">
+          {expiryLabel(status)}
+        </StatusMark>
+      );
+  }
 }
 
-/** A calendar date (`YYYY-MM-DD`) as South Africans read it. No time zone shift: it is a date. */
-export function formatCalendarDate(date: string | null): string {
-  if (!date) return '—';
-  const [y, m, d] = date.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-ZA', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(y!, m! - 1, d!)));
+/** The muted line under an expired plate whose type blocks dispatch (§8.2). Wording until M3. */
+export function DispatchBlockNote() {
+  return (
+    <span className="text-muted text-small flex items-center gap-1.5">
+      <Icon name="lock" className="size-4 shrink-0" />
+      Will block dispatch once trips are switched on
+    </span>
+  );
 }
 
+/* ---------------------------------------------------------------- Provenance (§8.4) */
+
+export type Provenance = 'live' | 'manual' | 'stale' | 'sample' | 'no_data';
+
+const PROVENANCE: Record<Provenance, [StatusKind, IconName, string]> = {
+  live: ['matte', 'live', 'Live'],
+  manual: ['matte', 'pencil', 'Manual'],
+  stale: ['plate-signal', 'clock-alert', 'Stale'],
+  sample: ['sample', 'square-dashed', 'Sample'],
+  no_data: ['matte-muted', 'circle-empty', 'No data'],
+};
+
+/**
+ * Where a location or reading came from (CLAUDE.md rule 2), always as text and icon, with its time
+ * or source when known: "Live · 2 min ago", "Manual · A. Sample, 14:05", "Stale · last reading 3 h ago".
+ * Live never pulses and is never blue.
+ */
+export function ProvenanceMark({ kind, detail }: { kind: Provenance; detail?: string }) {
+  const [tier, icon, label] = PROVENANCE[kind];
+  return (
+    <StatusMark kind={tier} icon={icon}>
+      {detail ? `${label} · ${detail}` : label}
+    </StatusMark>
+  );
+}
+
+/** The "Sample" mark on a sample row's identifier cell (§8.4). */
+export function SampleMark() {
+  return <ProvenanceMark kind="sample" />;
+}
+
+/** The sample band (§8.4): shown whenever any visible row has is_sample = true. */
 export function SampleBanner({ show }: { show: boolean }) {
   if (!show) return null;
   return (
-    <p role="note" className={`rounded-xl border px-3.5 py-2.5 text-sm font-semibold ${TONES.warn}`}>
-      Sample data: some records on this page are examples, not your company’s records.
+    <p
+      role="note"
+      className="bg-signal text-on-signal border-signal-edge text-small flex items-center gap-2 border-y border-dashed px-4 py-2 font-medium"
+    >
+      <Icon name="square-dashed" className="size-4 shrink-0" />
+      Sample data: some records on this page are examples, not your fleet.
     </p>
   );
 }
 
+/** Archived record (§8.5): a matte notice under the page header. */
 export function ArchivedNotice({ what, at, reason }: { what: string; at: string; reason: string | null }) {
   return (
-    <p role="note" className={`rounded-xl border px-3.5 py-2.5 text-sm ${TONES.muted}`}>
-      This {what} was archived on {at}
-      {reason ? `: ${reason}` : ''}. It is kept for history and hidden from lists and pickers. Restore it to
-      use it again.
+    <p
+      role="note"
+      className="bg-surface border-rule text-small flex items-start gap-2 rounded-sm border px-3 py-2"
+    >
+      <Icon name="archive" className="text-muted mt-0.5 size-4 shrink-0" />
+      <span>
+        This {what} was archived on {at}
+        {reason ? `: ${reason}` : ''}. It is kept for history and hidden from lists and pickers. Restore it to
+        use it again.
+      </span>
     </p>
   );
 }
 
+/* ---------------------------------------------------------------- Empty states (§9.10) */
+
+/**
+ * First run (§9.10): a matte panel with one sentence on what the list holds and why it matters, then
+ * the primary action and a secondary one. No illustration.
+ */
 export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="border-line flex flex-col items-start gap-3 rounded-xl border border-dashed p-5">
-      <p className="text-muted leading-relaxed">{children}</p>
+    <div className="bg-surface border-rule flex flex-col items-start gap-4 rounded-sm border p-4 lg:p-5">
+      <p className="max-w-read">{children}</p>
       {action}
     </div>
   );
 }
 
+/** No results after filtering (§9.10): "No vehicles match these filters." and a way out. */
+export function NoResults({ children, clearHref }: { children: ReactNode; clearHref: string }) {
+  return (
+    <div className="bg-surface border-rule flex flex-wrap items-center gap-3 rounded-sm border p-4 lg:p-5">
+      <p>{children}</p>
+      <ButtonLink href={clearHref} variant="quiet">
+        Clear filters
+      </ButtonLink>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Links */
+
+/** A link that looks like a button (§9.1). `tone` is the older name ("quiet" there means secondary). */
 export function ButtonLink({
   href,
   children,
-  tone = 'primary',
+  tone,
+  variant,
+  icon,
 }: {
   href: string;
   children: ReactNode;
-  tone?: 'primary' | 'quiet';
+  tone?: LegacyTone;
+  variant?: ButtonVariant;
+  icon?: IconName;
 }) {
-  const styles =
-    tone === 'primary'
-      ? 'bg-accent text-white hover:bg-accent-ink'
-      : 'border border-line bg-panel hover:border-ink';
+  return (
+    <Link href={href} className={buttonClass(variant ?? toneToVariant(tone))}>
+      {icon ? <Icon name={icon} /> : null}
+      {children}
+    </Link>
+  );
+}
+
+/** A text link in container blue. `ident` sets it as an identifier (a ledger's first column, §9.5). */
+export function TextLink({
+  href,
+  children,
+  ident = false,
+}: {
+  href: string;
+  children: ReactNode;
+  ident?: boolean;
+}) {
   return (
     <Link
       href={href}
-      className={`${styles} focus-visible:outline-accent inline-flex w-fit rounded-xl px-4 py-2.5 text-sm font-bold outline-offset-2 focus-visible:outline-2`}
+      className={`text-primary rounded-xs underline-offset-4 ${ident ? 'font-ident text-ident hover:underline' : 'underline'} ${focusRing}`}
     >
       {children}
     </Link>
   );
 }
 
-export function TextLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link href={href} className="text-accent-ink font-semibold underline underline-offset-4">
-      {children}
-    </Link>
-  );
+/* ---------------------------------------------------------------- Identifiers (§9.9) */
+
+/**
+ * An identifier set like its physical original (§9.9), never reformatted beyond its real segments.
+ * - `container`: `ABCU 123456 0` with the check digit boxed. Spaces are real characters, so copying
+ *   gives the number; the box is a border, so screen readers read it plainly. Unparseable input
+ *   shows as entered.
+ * - `registration`: exactly as entered; `framed` adds the unfilled plate frame (detail h1s and
+ *   combinations only; tables don't frame it).
+ * - `fleet`: as entered, in ink. `reference`: shipment, trip and other references, as entered.
+ */
+export function Ident({
+  value,
+  kind = 'reference',
+  framed = false,
+  className = '',
+}: {
+  value: string;
+  kind?: 'container' | 'registration' | 'fleet' | 'reference';
+  framed?: boolean;
+  className?: string;
+}) {
+  const base = `font-ident text-ident text-ink ${className}`;
+  if (kind === 'container') {
+    const n = parseContainerNumber(value);
+    if (n) {
+      return (
+        <span className={`${base} whitespace-nowrap`}>
+          {`${n.owner}${n.category} ${n.serial}`}
+          {n.checkDigit !== null ? (
+            <>
+              {' '}
+              <span className="border-line-strong border px-[0.2em]">{n.checkDigit}</span>
+            </>
+          ) : null}
+        </span>
+      );
+    }
+  }
+  if (kind === 'registration' && framed) {
+    return (
+      <span
+        className={`${base} border-line-strong inline-block rounded-xs border px-1.5 py-0.5 whitespace-nowrap`}
+      >
+        {value}
+      </span>
+    );
+  }
+  return <span className={`${base} whitespace-nowrap`}>{value}</span>;
 }
+
+/* ---------------------------------------------------------------- Dates */
+
+/** A calendar date (`YYYY-MM-DD`) as South Africans read it: "12 Mar 2027". No time zone shift. */
+export function formatCalendarDate(date: string | null): string {
+  return date ? formatDay(date) : '—';
+}
+
+/* ---------------------------------------------------------------- The ledger (§9.5) */
 
 export interface Column<T> {
   header: string;
   cell: (row: T) => ReactNode;
-  /** Hide on narrow screens. */
+  /** Numbers: right-aligned with tabular figures. */
+  align?: 'start' | 'end';
+  /**
+   * The status column (Documents or Availability), second in order. In stacked rows below 640 px it
+   * shares the first line with the identifier.
+   */
+  status?: boolean;
+  /** No longer used: every column shows; narrow screens stack rows or scroll sideways. */
   wide?: boolean;
 }
 
-/** A plain table that scrolls sideways on a phone rather than squashing. */
+/**
+ * The ledger (§9.5): a real table with a caption, column and row rules, a band header and 36 px rows
+ * (44 px on touch). The first column is the identifier; it stays put when the table scrolls sideways.
+ * Below 640 px a table of up to six columns becomes stacked rows; a wider one scrolls sideways
+ * behind an edge fade. From 1024 px the header sticks under the shell while the page scrolls.
+ */
 export function DataTable<T>({
   rows,
   columns,
@@ -153,47 +392,114 @@ export function DataTable<T>({
   rowKey: (r: T) => string;
   caption: string;
 }) {
+  const stack = columns.length <= 6;
+  const statusSecond = columns.length > 1 && columns[1]!.status === true;
+  // Stacked rows are display:grid, which strips table semantics in some screen readers: the
+  // explicit roles keep them.
+  const role = (r: string) => (stack ? { role: r } : {});
+
+  const cellClass = (i: number, c: Column<T>) =>
+    [
+      // 36 px rows (44 on touch); a plate's own padding is taken back so it doesn't grow the row.
+      'border-rule h-9 border-b px-2 py-2 align-top transition-[color,background-color,border-color] pointer-coarse:h-11 pointer-coarse:py-3',
+      // From 1024 px the header sticks under the shell: keep a focused link or button clear of it.
+      'lg:[&_:is(a,button,input,select,textarea)]:scroll-mt-10',
+      '[&_[data-status]]:-my-0.5',
+      'group-last:border-b-0 group-hover:bg-hover',
+      i < columns.length - 1 ? 'border-r' : '',
+      c.align === 'end' ? 'text-right' : '',
+      i === 0 ? `ledger-sticky bg-surface ${stack ? 'sm:sticky sm:left-0' : 'sticky left-0'} z-10` : '',
+      stack
+        ? [
+            'max-sm:border-0 max-sm:p-0 max-sm:group-hover:bg-transparent',
+            i === 0 ? (statusSecond ? 'max-sm:col-start-1' : 'max-sm:col-span-2') : '',
+            i === 1 && statusSecond ? 'max-sm:col-start-2 max-sm:justify-self-end max-sm:text-right' : '',
+            i > 0 && !(i === 1 && statusSecond)
+              ? 'max-sm:col-span-2 max-sm:grid max-sm:grid-cols-subgrid max-sm:text-left'
+              : '',
+          ].join(' ')
+        : '',
+    ].join(' ');
+
   return (
-    <div className="-mx-1 overflow-x-auto">
-      <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr className="border-line text-muted border-b">
-            {columns.map((c) => (
-              <th
-                key={c.header}
-                scope="col"
-                className={`px-2 py-2 font-semibold ${c.wide ? 'hidden md:table-cell' : ''}`}
-              >
-                {c.header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-line divide-y">
-          {rows.map((r) => (
-            <tr key={rowKey(r)} className="align-top">
-              {columns.map((c) => (
-                <td key={c.header} className={`px-2 py-2.5 ${c.wide ? 'hidden md:table-cell' : ''}`}>
-                  {c.cell(r)}
-                </td>
+    <div className="ledger-frame relative">
+      {/* Six columns or fewer fit from 1024 px, so the wrapper stops being a scroll container there
+          and the header can stick under the shell. Wider tables always scroll sideways. */}
+      <div
+        className={`ledger-scroll border-rule bg-surface overflow-x-auto border ${stack ? 'lg:overflow-x-visible' : ''}`}
+      >
+        <table
+          {...role('table')}
+          className={`font-data text-data w-full border-separate border-spacing-0 text-left ${stack ? 'max-sm:block' : ''}`}
+        >
+          <caption className="sr-only">{caption}</caption>
+          <thead {...role('rowgroup')} className={stack ? 'max-sm:sr-only' : ''}>
+            <tr {...role('row')}>
+              {columns.map((c, i) => (
+                <th
+                  key={c.header}
+                  scope="col"
+                  {...role('columnheader')}
+                  className={[
+                    'bg-band text-muted text-data-head border-line-strong border-b px-2 py-2 align-bottom',
+                    stack ? 'lg:sticky lg:top-(--app-sticky-top) lg:z-20' : '',
+                    i < columns.length - 1 ? 'border-rule border-r' : '',
+                    c.align === 'end' ? 'text-right' : '',
+                    i === 0 ? `ledger-sticky ${stack ? 'sm:sticky sm:left-0' : 'sticky left-0'} z-30` : '',
+                  ].join(' ')}
+                >
+                  {c.header}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody {...role('rowgroup')} className={stack ? 'max-sm:block' : ''}>
+            {rows.map((r) => (
+              <tr
+                key={rowKey(r)}
+                {...role('row')}
+                className={`group ${stack ? 'border-rule max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:border-b max-sm:px-3 max-sm:py-3 max-sm:last:border-b-0' : ''}`}
+              >
+                {columns.map((c, i) => (
+                  <td key={c.header} {...role('cell')} className={cellClass(i, c)}>
+                    {stack && i > 0 && !(i === 1 && statusSecond) ? (
+                      // The column's name beside its value in stacked rows; the header already names
+                      // the cell for screen readers.
+                      <span aria-hidden="true" className="text-muted text-small font-text sm:hidden">
+                        {c.header}
+                      </span>
+                    ) : null}
+                    <span className="min-w-0 break-words">{c.cell(r)}</span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <span
+        aria-hidden="true"
+        className="ledger-fade from-surface pointer-events-none absolute inset-y-px right-px w-6 bg-linear-to-l to-transparent opacity-0"
+      />
     </div>
   );
 }
 
+/* ---------------------------------------------------------------- Details (§9.6) */
+
+/** A details list: two columns from 640 px, muted labels, values in the data face. */
 export function Details({ items }: { items: [label: string, value: ReactNode][] }) {
   return (
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
       {items.map(([label, value]) => (
-        <div key={label} className="flex flex-col gap-0.5">
-          <dt className="text-muted text-sm">{label}</dt>
-          <dd className="font-semibold break-words">
-            {value === null || value === undefined || value === '' ? '—' : value}
+        <div key={label} className="flex min-w-0 flex-col gap-0.5">
+          <dt className="text-muted text-small">{label}</dt>
+          <dd className="font-data text-data break-words">
+            {value === null || value === undefined || value === '' ? (
+              <span className="text-muted">—</span>
+            ) : (
+              value
+            )}
           </dd>
         </div>
       ))}
@@ -201,18 +507,73 @@ export function Details({ items }: { items: [label: string, value: ReactNode][] 
   );
 }
 
-/** A GET form for searching and filtering a list; the URL keeps the filters. */
-export function FilterBar({ children, action }: { children: ReactNode; action: string }) {
+/* ---------------------------------------------------------------- Filters (§9.4) */
+
+/**
+ * A GET form for searching and filtering a list; the URL keeps the filters. Order: search, selects,
+ * then one secondary "Show" button.
+ *
+ * Pass the search field as `search` and the selects as children to get the §9.4 layout: below
+ * 768 px the selects fold into "Filters (n)". With `result`, a line under the row says what is
+ * shown while filters are active: "Showing 12 of 48 vehicles · Clear filters".
+ * Without `search`, every child stays in one row (the older layout).
+ */
+export function FilterBar({
+  children,
+  action,
+  search,
+  active = 0,
+  filtered,
+  result,
+  clearHref,
+}: {
+  children: ReactNode;
+  action: string;
+  search?: ReactNode;
+  /** How many filters are set in the folded group, for "Filters (2)". */
+  active?: number;
+  /** Whether any filter or search is set; the result line shows only then. Defaults to active > 0. */
+  filtered?: boolean;
+  result?: { shown: number; total: number; noun: string };
+  /** Where "Clear filters" goes; defaults to `action`. */
+  clearHref?: string;
+}) {
+  const show = (
+    <button type="submit" className={buttonClass('secondary')}>
+      Show
+    </button>
+  );
   return (
-    <form action={action} method="get" role="search" className="flex flex-wrap items-end gap-3">
-      {children}
-      <button
-        type="submit"
-        className="border-line bg-panel hover:border-ink rounded-xl border px-4 py-2.5 text-sm font-bold"
-      >
-        Show
-      </button>
-    </form>
+    <div className="flex flex-col gap-2">
+      <form action={action} method="get" role="search" className="flex flex-wrap items-end gap-3">
+        {search ? (
+          <>
+            {search}
+            <details className="filter-disclosure w-full md:w-auto">
+              <summary className={`${buttonClass('secondary')} list-none [&::-webkit-details-marker]:hidden`}>
+                <Icon name="chevron-down" />
+                Filters{active ? ` (${active})` : ''}
+              </summary>
+              <div className="flex flex-wrap items-end gap-3 pt-3 md:pt-0">{children}</div>
+            </details>
+          </>
+        ) : (
+          children
+        )}
+        {show}
+      </form>
+      {result && (filtered ?? active > 0) ? (
+        <p className="text-muted text-small">
+          Showing {formatInteger(result.shown)} of {formatInteger(result.total)} {result.noun} ·{' '}
+          <Link
+            href={clearHref ?? action}
+            className={`text-primary underline underline-offset-4 ${focusRing}`}
+          >
+            Clear filters
+          </Link>
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -229,13 +590,13 @@ export function FilterField({
 }) {
   return (
     <label className="flex min-w-48 flex-1 flex-col gap-1.5">
-      <span className="text-sm font-semibold">{label}</span>
+      <span className="text-ui">{label}</span>
       <input
         type="search"
         name={name}
         defaultValue={defaultValue}
         placeholder={placeholder}
-        className="border-line bg-panel rounded-xl border px-3.5 py-2.5 text-base"
+        className={`${inputClass} ${controlHeight}`}
       />
     </label>
   );
@@ -253,19 +614,24 @@ export function FilterSelect({
   choices: { value: string; label: string }[];
 }) {
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold">{label}</span>
-      <select
-        name={name}
-        defaultValue={defaultValue ?? ''}
-        className="border-line bg-panel rounded-xl border px-3 py-2.5 text-base"
-      >
-        {choices.map((c) => (
-          <option key={c.value} value={c.value}>
-            {c.label}
-          </option>
-        ))}
-      </select>
+    <label className="flex flex-col gap-1.5 max-md:w-full">
+      <span className="text-ui">{label}</span>
+      <span className="relative flex">
+        <select
+          name={name}
+          defaultValue={defaultValue ?? ''}
+          className={`${inputClass} ${controlHeight} appearance-none pr-9`}
+        >
+          {choices.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        <span className="text-muted pointer-events-none absolute inset-y-0 right-3 flex items-center">
+          <Icon name="chevron-down" />
+        </span>
+      </span>
     </label>
   );
 }

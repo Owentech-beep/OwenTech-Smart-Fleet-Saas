@@ -1,7 +1,7 @@
 // M1 end to end: an Owner signs up, sets up MFA, invites a Dispatcher, the Dispatcher joins in a
 // separate browser and is refused the members page. Then the Owner sees it all in the audit log.
 import crypto from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { base32Decode, hotp, totpStep } from '../../src/server/auth/totp';
 
 const PASSWORD = 'a decent passphrase';
@@ -10,6 +10,16 @@ const ownerEmail = `owner-${id}@example.test`;
 const dispatcherEmail = `dispatcher-${id}@example.test`;
 
 const code = (secret: string) => hotp(base32Decode(secret), totpStep(Date.now()));
+
+/**
+ * Follows a section link from the top bar: opens the group's panel (a native <details>), then
+ * clicks the link inside it. Links in a closed panel aren't visible, so they can't be clicked.
+ */
+async function openSection(page: Page, group: string, section: string) {
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await nav.locator('summary', { hasText: group }).click();
+  await nav.getByRole('link', { name: section, exact: true }).click();
+}
 
 test('owner onboarding, invitation and role-based access', async ({ page, browser }) => {
   // Sign up.
@@ -35,10 +45,16 @@ test('owner onboarding, invitation and role-based access', async ({ page, browse
   await expect(page.getByRole('list', { name: 'Recovery codes' }).getByRole('listitem')).toHaveCount(10);
   await page.getByRole('link', { name: /saved them/ }).click();
   await expect(page.getByRole('heading', { name: 'Welcome, Thandi' })).toBeVisible();
-  await expect(page.getByText(/Free trial: 14 days left/)).toBeVisible();
+  // The trial line sits in the top bar's company control (the phone sheet's copy is closed).
+  await expect(
+    page
+      .getByRole('banner')
+      .getByText(/Owner · Free trial, 14 days left/)
+      .filter({ visible: true }),
+  ).toBeVisible();
 
   // Invite a Dispatcher.
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Members' }).click();
+  await openSection(page, 'Settings', 'Members');
   const invite = page
     .locator('form')
     .filter({ has: page.getByRole('button', { name: 'Create invitation' }) });
@@ -59,9 +75,8 @@ test('owner onboarding, invitation and role-based access', async ({ page, browse
   await d.getByLabel('Choose a password').fill(PASSWORD);
   await d.getByRole('button', { name: 'Join' }).click();
   await expect(d.getByRole('heading', { name: 'Welcome, Sipho' })).toBeVisible();
-  await expect(
-    d.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Members' }),
-  ).toHaveCount(0);
+  // No Members link anywhere in the shell, including closed panels and the phone sheet.
+  await expect(d.getByRole('link', { name: 'Members', includeHidden: true })).toHaveCount(0);
 
   // Refused the members page, told which permission is missing.
   await d.goto('/settings/members');
@@ -79,7 +94,10 @@ test('owner onboarding, invitation and role-based access', async ({ page, browse
   await page.reload();
   await expect(page.getByText('Sipho Dispatcher')).toBeVisible();
   await expect(page.getByText('No open invitations.')).toBeVisible();
-  await page.getByRole('link', { name: 'Audit log' }).click();
+  await page
+    .getByRole('navigation', { name: 'Settings sections' })
+    .getByRole('link', { name: 'Audit log' })
+    .click();
   await expect(page.getByRole('cell', { name: `Invited ${dispatcherEmail} as Dispatcher` })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Joined as Dispatcher' })).toBeVisible();
 });

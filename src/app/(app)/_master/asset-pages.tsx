@@ -1,5 +1,4 @@
 // Vehicle and trailer pages (M2): one implementation for both kinds.
-import Link from 'next/link';
 import {
   getAsset,
   latestOdometer,
@@ -54,40 +53,6 @@ const typeLabel = (kind: AssetKind, type: string) =>
     : (TRAILER_TYPE_LABELS[type as keyof typeof TRAILER_TYPE_LABELS] ?? type);
 const base = (kind: AssetKind) => `/fleet/${PLURAL[kind]}`;
 
-/** Fleet sub-navigation. Shows only the tabs this person can open. */
-function FleetTabs({
-  current,
-  permissions,
-}: {
-  current: 'vehicles' | 'trailers' | 'documents' | 'import';
-  permissions: readonly string[];
-}) {
-  const has = (p: string) => permissions.includes(p);
-  const tabs = [
-    ['vehicles', 'Vehicles', '/fleet/vehicles', has('fleet.view') || has('fleet.costs.view')],
-    ['trailers', 'Trailers', '/fleet/trailers', has('fleet.view') || has('fleet.costs.view')],
-    ['documents', 'Expiring documents', '/fleet/documents', has('fleet.view') || has('drivers.contact.view')],
-    ['import', 'Import', '/fleet/import', has('fleet.manage')],
-  ] as const;
-  const shown = tabs.filter((t) => t[3]);
-  if (shown.length < 2) return null;
-  return (
-    <nav aria-label="Fleet" className="flex flex-wrap gap-1">
-      {shown.map(([key, label, href]) => (
-        <Link
-          key={key}
-          href={href}
-          aria-current={current === key ? 'page' : undefined}
-          className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${current === key ? 'bg-ink text-canvas' : 'text-muted hover:text-ink border-line border'}`}
-        >
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-export { FleetTabs };
-
 export async function AssetListPage({ kind, searchParams }: { kind: AssetKind; searchParams: SearchParams }) {
   const { ctx, state } = await requireTenant(base(kind));
   const has = (p: string) => state.permissions.includes(p);
@@ -130,7 +95,6 @@ export async function AssetListPage({ kind, searchParams }: { kind: AssetKind; s
       >
         {canManage ? <ButtonLink href={`${base(kind)}/new`}>Add {kind}</ButtonLink> : null}
       </PageHeader>
-      <FleetTabs current={PLURAL[kind] as 'vehicles' | 'trailers'} permissions={state.permissions} />
       <SampleBanner show={rows.some((r) => r.isSample)} />
       <Panel>
         <FilterBar action={base(kind)}>

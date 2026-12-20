@@ -4,7 +4,6 @@ import { IMPORT_COLUMNS, importTemplate } from '@/server/data';
 import { requireTenant } from '@/server/auth/session';
 import { IMPORT_KINDS, type ImportKind } from '@/domain/master-data';
 import { Forbidden, PageHeader, Panel } from '../../../_components/frame';
-import { FleetTabs } from '../../_master/asset-pages';
 import { param, type SearchParams } from '../../_master/parts';
 import { ImportFlow } from './import-flow';
 
@@ -30,7 +29,6 @@ export default async function ImportPage({ searchParams }: { searchParams: Searc
         title="Import from a spreadsheet"
         intro="Add many records at once. You see every problem before anything is saved, and only the rows without problems are imported."
       />
-      <FleetTabs current="import" permissions={state.permissions} />
       <nav aria-label="What to import" className="flex flex-wrap gap-2">
         {allowed.map((k) => (
           <Link

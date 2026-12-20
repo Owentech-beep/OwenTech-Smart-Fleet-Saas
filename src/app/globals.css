@@ -1,33 +1,270 @@
 @import 'tailwindcss';
 
-/* Tokens from the Phase 0 prototype (prototype/index.html). M1 builds the component set on them. */
-@theme {
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --color-accent: #ff5a1f;
-  --color-accent-ink: #b8380a;
-  --color-ink: #16171a;
-  --color-muted: #5d626b;
-  --color-canvas: #ecedef;
-  --color-panel: #ffffff;
-  --color-line: #dcdee2;
-  --radius-panel: 20px;
+/*
+ * Design tokens: docs/design/blueprint.md (direction B, Container stack), §4 to §7.
+ * Light values here; the dark set (§4.2) overrides them under prefers-color-scheme: dark below.
+ * Use these names only. No one-off colours, sizes or shadows in components.
+ * `static` emits every variable, so var(--color-…) works in CSS and inline styles too.
+ */
+@theme static {
+  /* Faces (§5). --font-barlow and --font-barlow-sc come from next/font in src/app/layout.tsx. */
+  --font-text: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-data: var(--font-barlow-sc), ui-sans-serif, system-ui, sans-serif;
+  /* Identifiers only (§5, §9.9): I, l and 1 must differ. */
+  --font-ident: var(--font-plex-sc), var(--font-barlow-sc), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-text);
+
+  /* Colour, light (§4.1) */
+  --color-ground: #e3e6e9;
+  --color-surface: #ffffff;
+  --color-band: #eef1f3;
+  --color-hover: #f4f6f8;
+  --color-raised: #ffffff;
+  --color-ink: #14181d;
+  --color-muted: #515962;
+  --color-rule: #c5cbd2;
+  --color-line-strong: #76808a;
+  --color-shell: #232a31;
+  --color-shell-raised: #38414b;
+  --color-on-shell: #eef1f3;
+  --color-on-shell-muted: #aab3bd;
+  --color-shell-indicator: #93bbea;
+  --color-shell-focus: #eef1f3;
+  --color-primary: #1d4e89;
+  --color-primary-hover: #163d6c;
+  --color-on-primary: #ffffff;
+  --color-primary-subtle: #e2ebf6;
+  --color-signal: #f5c400;
+  --color-on-signal: #1b1700;
+  --color-signal-edge: #8c6b00;
+  --color-warning-ink: #765500;
+  --color-warning-subtle: #fff3c4;
+  --color-critical: #b42318;
+  --color-critical-text: #b42318;
+  --color-critical-edge: #b42318;
+  --color-on-critical: #ffffff;
+  --color-critical-subtle: #fbe8e6;
+  --color-success: #1c6b45;
+  --color-success-subtle: #e4f2ea;
+  --color-focus: #1d4e89;
+  /* Dialog and sheet scrim (§6, level 3). */
+  --color-scrim: rgb(13 16 19 / 0.52);
+
+  /*
+   * Old names, kept as aliases so pages not yet restyled keep compiling and rendering.
+   * Remove after slice 2.
+   */
+  --color-accent: var(--color-primary);
+  --color-accent-ink: var(--color-primary);
+  --color-canvas: var(--color-ground);
+  --color-panel: var(--color-surface);
+  --color-line: var(--color-rule);
+  --radius-panel: var(--radius-sm);
+
+  /* Type scale (§5). Pair with font-text or font-data for the face. */
+  --text-title: 1.625rem;
+  --text-title--line-height: 2rem;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.01em;
+  /* The title below 640 px: use `max-sm:text-title-sm`. */
+  --text-title-sm: 1.375rem;
+  --text-title-sm--line-height: 1.75rem;
+  --text-title-sm--font-weight: 600;
+  --text-title-sm--letter-spacing: -0.01em;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.625rem;
+  --text-heading--font-weight: 600;
+  --text-subheading: 1rem;
+  --text-subheading--line-height: 1.375rem;
+  --text-subheading--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-body--font-weight: 400;
+  --text-ui: 0.9375rem;
+  --text-ui--line-height: 1.25rem;
+  --text-ui--font-weight: 500;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.25rem;
+  --text-small--font-weight: 400;
+  --text-data: 0.9375rem;
+  --text-data--line-height: 1.25rem;
+  --text-data--font-weight: 400;
+  --text-data-head: 0.8125rem;
+  --text-data-head--line-height: 1rem;
+  --text-data-head--font-weight: 600;
+  --text-ident: 0.9375rem;
+  --text-ident--line-height: 1.25rem;
+  --text-ident--font-weight: 600;
+  --text-ident--letter-spacing: 0.02em;
+  --text-ident-lg: 1.625rem;
+  --text-ident-lg--line-height: 2rem;
+  --text-ident-lg--font-weight: 600;
+  --text-ident-lg--letter-spacing: 0.02em;
+  --text-figure: 1.75rem;
+  --text-figure--line-height: 2rem;
+  --text-figure--font-weight: 600;
+  /* Nav is 400, and 600 when current: set font-semibold on the current item. */
+  --text-nav: 0.9375rem;
+  --text-nav--line-height: 1.25rem;
+  --text-plate: 0.875rem;
+  --text-plate--line-height: 1.125rem;
+  --text-plate--font-weight: 600;
+
+  /* Radius (§6): square. Tailwind's defaults are the same; set here so they can't drift. */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+
+  /* Elevation (§6). Level 0 and 1 have no shadow. */
+  --shadow-raised: 0 2px 8px rgb(20 24 29 / 0.14), 0 1px 2px rgb(20 24 29 / 0.1);
+  --shadow-overlay: 0 12px 32px rgb(20 24 29 / 0.22), 0 2px 6px rgb(20 24 29 / 0.1);
+
+  /* Layout widths (§7): max-w-list, max-w-page, max-w-form, max-w-read, max-w-auth, max-w-dialog. */
+  --container-list: 100rem;
+  --container-page: 80rem;
+  --container-form: 40rem;
+  --container-read: 72ch;
+  --container-auth: 25rem;
+  --container-dialog: 30rem;
+  --container-drawer: 30rem;
+
+  /* Motion (§11): colour and hover changes about 120 ms, ease-out. */
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
 }
 
 @layer base {
   :root {
     color-scheme: light dark;
+    /*
+     * Height of the sticky shell above the content (top bar plus section tabs), so sticky table
+     * headers sit under it and focused fields are never hidden behind it (§10.4). The shell owns
+     * the real heights; these match §10.2 to §10.4.
+     */
+    --app-sticky-top: 56px;
+    scroll-padding-top: 72px;
+  }
+  /* Pages with section tabs (tier 2) add the 40 px tab row. */
+  :root:has([data-section-tabs]) {
+    --app-sticky-top: 96px;
+    scroll-padding-top: 112px;
+  }
+  /* Below 1024 px on touch screens the tab row is 44 px (shell TAB_ROW). */
+  @media (width < 64rem) and (pointer: coarse) {
+    :root:has([data-section-tabs]) {
+      --app-sticky-top: 100px;
+      scroll-padding-top: 116px;
+    }
+  }
+  @media (width >= 64rem) {
+    :root {
+      --app-sticky-top: 52px;
+      scroll-padding-top: 68px;
+    }
+    :root:has([data-section-tabs]) {
+      --app-sticky-top: 92px;
+      scroll-padding-top: 108px;
+    }
   }
   body {
-    @apply bg-canvas text-ink font-sans antialiased;
+    @apply bg-ground text-ink font-text text-body antialiased;
   }
+  /* Tabular figures wherever numbers line up (§5): every data-face element. */
+  .font-data,
+  .font-ident {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Dark (§4.2): steel, not black. Composed separately, not inverted. */
   @media (prefers-color-scheme: dark) {
     :root {
-      --color-ink: #f2f3f5;
-      --color-muted: #a3a8b0;
-      --color-canvas: #121316;
-      --color-panel: #1c1d21;
-      --color-line: #2c2e33;
-      --color-accent-ink: #ff8a5c;
+      --color-ground: #0d1013;
+      --color-surface: #1b2026;
+      --color-band: #272e36;
+      --color-hover: #232a31;
+      --color-raised: #2d343d;
+      --color-ink: #e6e9ec;
+      --color-muted: #a6afb9;
+      --color-rule: #3d4650;
+      --color-line-strong: #7a848f;
+      --color-shell: #1e242b;
+      --color-shell-raised: #303841;
+      --color-on-shell: #eef1f3;
+      --color-on-shell-muted: #a6afb9;
+      --color-shell-indicator: #93bbea;
+      --color-shell-focus: #eef1f3;
+      --color-primary: #7eb0ea;
+      --color-primary-hover: #a3c7f1;
+      --color-on-primary: #0a1726;
+      --color-primary-subtle: #182d45;
+      --color-signal-edge: #f5c400;
+      --color-warning-ink: #f0c548;
+      --color-warning-subtle: #30270e;
+      --color-critical: #c9302c;
+      --color-critical-text: #ff8f85;
+      --color-critical-edge: #ff8f85;
+      --color-on-critical: #ffffff;
+      --color-critical-subtle: #3b1816;
+      --color-success: #5fc892;
+      --color-success-subtle: #13301f;
+      --color-focus: #7eb0ea;
+      --color-scrim: rgb(0 0 0 / 0.64);
+      --shadow-raised: 0 2px 8px rgb(0 0 0 / 0.4);
+      --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.5);
     }
+  }
+}
+
+/*
+ * The ledger's sideways scroll (§9.5, more than six columns). Where the browser supports
+ * scroll-driven animations, the sticky identifier column gains its level-1 edge once scrolled
+ * and the right-edge fade goes away at the end. Elsewhere both stay off; nothing is hidden.
+ * Driven by scroll position, not time, so it isn't motion and stays under reduced motion.
+ */
+@supports (animation-timeline: scroll()) {
+  .ledger-scroll {
+    scroll-timeline: --ledger x;
+  }
+  .ledger-frame {
+    timeline-scope: --ledger;
+  }
+  .ledger-sticky {
+    animation: ledger-edge linear both;
+    animation-timeline: --ledger;
+    animation-range: 0 16px;
+  }
+  .ledger-fade {
+    animation: ledger-fade linear both;
+    animation-timeline: --ledger;
+  }
+}
+@keyframes ledger-edge {
+  from {
+    box-shadow: inset -1px 0 0 var(--color-rule);
+  }
+  to {
+    box-shadow: inset -1px 0 0 var(--color-line-strong);
+  }
+}
+@keyframes ledger-fade {
+  0%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/*
+ * The filter row's "Filters (n)" disclosure (§9.4): folded below 768 px, laid flat in the row from
+ * 768 px. Browsers without ::details-content keep the disclosure, which still works.
+ */
+@media (width >= 48rem) {
+  .filter-disclosure > summary {
+    display: none;
+  }
+  .filter-disclosure::details-content {
+    content-visibility: visible;
+    display: contents;
   }
 }

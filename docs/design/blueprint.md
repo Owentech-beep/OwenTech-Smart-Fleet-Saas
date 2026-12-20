@@ -366,6 +366,8 @@ It reads as a stack of containers in a tier with one slot open, and as the rows 
 
 If either check fails, IBM Plex Sans Condensed (OFL) replaces Semi Condensed for data only. The fallback stack is `ui-sans-serif, system-ui, sans-serif`.
 
+**Result (QA, 20 Dec 2026).** Tabular figures work. The legibility check failed: at 15 px Semi Condensed 600 draws I and l identically, and 0 and O nearly so. The lead agent compared both faces rendered: IBM Plex Sans Condensed 600 separates I, l and 1 (serifed I, tailed l); 0 and O stay close in both, and Plex's slashed zero isn't served by Google's files. So **identifiers only** (`ident`, `ident-lg`, identifier inputs) use IBM Plex Sans Condensed 600 as `font-ident`; every other data use keeps Barlow Semi Condensed, so B's look is unchanged. One more file (latin, 600).
+
 **Scale.** A fixed rem scale, ratio about 1.2, with no fluid sizes.
 
 | Token | Face | Size / line height | Weight | Use |

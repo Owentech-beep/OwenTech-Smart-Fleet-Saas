@@ -28,6 +28,7 @@ import { addDays, todayIn } from '@/domain/dates';
 import { SYSTEM_DOCUMENT_TYPES } from '@/domain/master-data';
 import { clock } from '@/server/data/internal';
 import { newOwner } from '../helpers/auth';
+import { asRole } from '../helpers/db';
 import { as, tag } from '../helpers/master';
 
 let ctx: TenantContext;
@@ -334,6 +335,14 @@ describe('documents', () => {
     const dispatcherRows = (await listExpiringDocuments(as(c, 'dispatcher'))).rows;
     expect(dispatcherRows).toHaveLength(4);
     expect(dispatcherRows.find((r) => r.subject === 'driver')).not.toHaveProperty('number');
+
+    // Sample data (rule 2): a sample vehicle's documents are flagged so they are never counted as
+    // real (the dashboard leaves them out); everything else stays real.
+    expect(res.rows.every((r) => !r.isSample)).toBe(true);
+    await asRole('admin', (a) => a.query('update vehicles set is_sample = true where id = $1', [v1.id]));
+    const flagged = (await listExpiringDocuments(c)).rows;
+    expect(flagged.filter((r) => r.isSample).map((r) => r.subjectLabel)).toEqual(['EX 1', 'EX 1']);
+    await asRole('admin', (a) => a.query('update vehicles set is_sample = false where id = $1', [v1.id]));
 
     // A wider window picks up the insurance.
     await updateExpiryWarningDays(c, '31');

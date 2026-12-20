@@ -45,8 +45,9 @@ export const OWNERSHIP_LABELS: Record<Ownership, string> = {
 /** Set by people (or, from M4, by the critical-defect policy). Archived is separate: archived_at. */
 export const AVAILABILITIES = ['available', 'in_maintenance', 'out_of_service'] as const;
 export type Availability = (typeof AVAILABILITIES)[number];
+// "Operational", not "Available": a truck on a trip is operational but not free to load (Owen, 20 Dec 2026).
 export const AVAILABILITY_LABELS: Record<Availability, string> = {
-  available: 'Available',
+  available: 'Operational',
   in_maintenance: 'In maintenance',
   out_of_service: 'Out of service',
 };

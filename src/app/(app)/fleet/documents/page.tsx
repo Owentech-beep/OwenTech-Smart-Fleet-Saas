@@ -10,7 +10,6 @@ import {
   TextLink,
   formatCalendarDate,
 } from '../../../_components/records';
-import { FleetTabs } from '../../_master/asset-pages';
 import { ExpiryWindowForm } from '../../_master/forms';
 
 export const metadata: Metadata = { title: 'Expiring documents · SmartFleet' };
@@ -31,7 +30,6 @@ export default async function ExpiringDocumentsPage() {
         title="Expiring documents"
         intro={`Expired, or expiring in the next ${warningDays} days (today is ${formatCalendarDate(today)}). Renewed documents drop off this list.`}
       />
-      <FleetTabs current="documents" permissions={state.permissions} />
       <Panel
         title={
           rows.length ? `${rows.length} to act on${expired ? `, ${expired} already expired` : ''}` : undefined

@@ -43,6 +43,16 @@ async function invite(page: Page, email: string, role: string): Promise<string> 
   return page.locator('code', { hasText: '/invite/' }).innerText();
 }
 
+/**
+ * Follows a section link from the top bar: opens the group's panel (a native <details>), then
+ * clicks the link inside it. Links in a closed panel aren't visible, so they can't be clicked.
+ */
+async function openSection(page: Page, group: string, section: string) {
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await nav.locator('summary', { hasText: group }).click();
+  await nav.getByRole('link', { name: section, exact: true }).click();
+}
+
 async function join(browser: Browser, link: string, name: string): Promise<Page> {
   const p = await (await browser.newContext()).newPage();
   await p.goto(link);
@@ -62,10 +72,9 @@ test('fleet manager sets up the fleet; finance sees drivers without personal det
   const financeLink = await invite(page, `finance-${id}@example.test`, 'Finance');
 
   const fm = await join(browser, fmLink, 'Lindiwe Fleet');
-  const nav = fm.getByRole('navigation', { name: 'Main' });
 
   // A depot.
-  await nav.getByRole('link', { name: 'Locations' }).click();
+  await openSection(fm, 'Directory', 'Locations');
   await expect(fm.getByText('No places yet. Add your depot first.')).toBeVisible();
   await fm.getByRole('link', { name: 'Add place' }).click();
   await fm.getByLabel('Type of place').selectOption({ label: 'Depot' });
@@ -81,7 +90,7 @@ test('fleet manager sets up the fleet; finance sees drivers without personal det
   await expect(fm.getByText('Map position: No data')).toBeVisible();
 
   // A vehicle at that depot.
-  await nav.getByRole('link', { name: 'Fleet' }).click();
+  await openSection(fm, 'Fleet', 'Vehicles');
   await expect(fm.getByText('No vehicles yet.')).toBeVisible();
   await fm.getByRole('link', { name: 'Add vehicle' }).click();
   await fm.getByLabel('Registration').fill('nd 123-456');
@@ -89,7 +98,7 @@ test('fleet manager sets up the fleet; finance sees drivers without personal det
   await fm.getByLabel('Home depot').selectOption({ label: 'Bluff depot (Durban)' });
   await fm.getByRole('button', { name: 'Add vehicle' }).click();
   await expect(fm.getByRole('heading', { name: 'ND 123-456' })).toBeVisible();
-  await expect(fm.locator('main').getByText('Available', { exact: true }).first()).toBeVisible();
+  await expect(fm.locator('main').getByText('Operational', { exact: true }).first()).toBeVisible();
 
   // An odometer reading, attributed to the person who entered it.
   await fm.getByLabel('Odometer (km)').fill('412 345');
@@ -108,16 +117,22 @@ test('fleet manager sets up the fleet; finance sees drivers without personal det
   // Production has no file storage until a private bucket is approved: no upload offered.
   await expect(fm.getByText('Attach a scan')).toHaveCount(0);
 
-  // It shows on the expiring list.
-  await nav.getByRole('link', { name: 'Fleet' }).click();
-  await fm.getByRole('link', { name: 'Expiring documents' }).click();
+  // It shows on the expiring list, one click away in the Fleet section tabs.
+  await fm
+    .getByRole('navigation', { name: 'Fleet sections' })
+    .getByRole('link', { name: 'Expiring documents' })
+    .click();
+  await expect(fm).toHaveURL(/\/fleet\/documents$/);
   const row = fm.getByRole('row').filter({ hasText: 'ND 123-456' });
   await expect(row).toContainText('Licence disc');
   await expect(row).toContainText('Expires in 10 days');
   await expect(row).toContainText('Will block dispatch');
 
   // Import 5 drivers; 2 rows are wrong.
-  await fm.getByRole('link', { name: 'Import', exact: true }).click();
+  await fm
+    .getByRole('navigation', { name: 'Fleet sections' })
+    .getByRole('link', { name: 'Import', exact: true })
+    .click();
   await fm.getByRole('navigation', { name: 'What to import' }).getByRole('link', { name: 'Drivers' }).click();
   await expect(fm).toHaveURL(/kind=drivers/);
   await expect(fm.getByRole('link', { name: 'Drivers', exact: true }).last()).toHaveAttribute(
@@ -142,14 +157,14 @@ test('fleet manager sets up the fleet; finance sees drivers without personal det
   await expect(rows.getByRole('row').filter({ hasText: /^5/ })).toContainText('phone');
   await fm.getByRole('button', { name: 'Import 3 rows' }).click();
   await expect(fm.getByText(/Imported 3 rows\. 2 rows with errors were skipped\./)).toBeVisible();
-  await nav.getByRole('link', { name: 'Drivers' }).click();
+  await openSection(fm, 'Directory', 'Drivers');
   await expect(fm.getByRole('link', { name: 'Sipho Dlamini' })).toBeVisible();
   await expect(fm.getByRole('cell', { name: '082 123 4567' })).toBeVisible();
   await expect(fm.getByRole('link', { name: 'Pieter van Wyk' })).toHaveCount(0);
 
   // Finance: sees drivers, not their phone numbers.
   const fin = await join(browser, financeLink, 'Zanele Finance');
-  await fin.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Drivers' }).click();
+  await openSection(fin, 'Directory', 'Drivers');
   await expect(fin.getByRole('columnheader', { name: 'Mobile' })).toHaveCount(0);
   await fin.getByRole('link', { name: 'Sipho Dlamini' }).click();
   await expect(fin.getByRole('heading', { name: 'Sipho Dlamini' })).toBeVisible();

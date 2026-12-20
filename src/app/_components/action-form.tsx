@@ -1,19 +1,48 @@
 'use client';
 // A form bound to a server action, whose fields show their own error and keep what was typed
-// after a failed submit. Used by the master-data pages (M2).
-import { createContext, useActionState, useContext, useId, type ReactNode } from 'react';
+// after a failed submit (blueprint §9.2). Errors are checked on submit, not while typing.
+import {
+  createContext,
+  useActionState,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import type { ActionState } from '../_actions/state';
-import { Message, SubmitButton } from './form';
+import { Message, SelectControl, SubmitButton } from './form';
+import { Icon } from './icons';
+import {
+  checkClass,
+  controlHeight,
+  errorTextClass,
+  hintClass,
+  inputClass,
+  labelClass,
+  toneToVariant,
+  type ButtonVariant,
+  type LegacyTone,
+} from './styles';
 
 type Action = (prev: ActionState, fd: FormData) => Promise<ActionState>;
 
-const FormState = createContext<ActionState>({});
+/** The action's last answer, and a prefix that makes field ids unique to this form. */
+const FormState = createContext<ActionState & { formId?: string }>({});
+
+/** A field's id: stable per form and name, so the error summary can link to it. */
+function fieldId(formId: string | undefined, name: string, fallback: string): string {
+  return formId ? `${formId}f-${name}` : fallback;
+}
 
 export function ActionForm({
   action,
   submit,
   pending,
-  tone = 'primary',
+  tone,
+  variant,
+  errorSummary = false,
   className = 'flex flex-col gap-4',
   children,
   footer,
@@ -21,29 +50,90 @@ export function ActionForm({
   action: Action;
   submit: string;
   pending: string;
-  tone?: 'primary' | 'quiet' | 'danger';
+  /** Older name for the button variant ("quiet" there means secondary). */
+  tone?: LegacyTone;
+  variant?: ButtonVariant;
+  /** Set on forms with more than four fields (§9.2): a linked list of problems at the top. */
+  errorSummary?: boolean;
   className?: string;
   children?: ReactNode;
   footer?: ReactNode;
 }) {
   const [state, formAction] = useActionState(action, {});
+  const formId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const fieldErrors = Object.entries(state.fieldErrors ?? {});
+  const showSummary = errorSummary && fieldErrors.length > 0;
+
+  // After a failed submit, take the user to the problem: the summary on long forms, otherwise the
+  // first invalid field. Focus moves instantly (§11).
+  useEffect(() => {
+    if (!state.fieldErrors || Object.keys(state.fieldErrors).length === 0) return;
+    if (summaryRef.current) summaryRef.current.focus();
+    else formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [state]);
+
+  const goTo = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    el.focus();
+  };
+
   return (
-    <FormState.Provider value={state}>
-      <form action={formAction} className={className} noValidate>
-        <Message error={state.error} notice={state.notice} />
+    <FormState.Provider value={{ ...state, formId }}>
+      <form ref={formRef} action={formAction} className={className} noValidate>
+        {showSummary ? (
+          <div
+            ref={summaryRef}
+            tabIndex={-1}
+            aria-labelledby={`${formId}summary`}
+            className="bg-critical-subtle text-critical-text font-text flex flex-col gap-1.5 rounded-xs px-3 py-2.5 outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            <p id={`${formId}summary`} className="text-ui flex items-center gap-2">
+              <Icon name="octagon-x" />
+              {fieldErrors.length === 1
+                ? 'There is 1 problem to fix'
+                : `There are ${fieldErrors.length} problems to fix`}
+            </p>
+            <ul className="text-small flex flex-col gap-1 pl-6">
+              {fieldErrors.map(([name, message]) => {
+                const id = fieldId(formId, name, name);
+                return (
+                  <li key={name}>
+                    <a href={`#${id}`} onClick={(e) => goTo(e, id)} className="underline underline-offset-4">
+                      {message}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
+        {/* With field errors, focus goes to the summary or the first invalid field, which reads its
+            own error; the form-level message then stays silent so nothing is announced twice. */}
+        <Message
+          error={showSummary ? undefined : state.error}
+          notice={state.notice}
+          announce={fieldErrors.length === 0}
+        />
         {state.warnings?.length ? (
           <ul
             role="status"
-            className="rounded-xl border border-amber-600/40 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+            className="bg-warning-subtle text-warning-ink font-text text-small flex flex-col gap-1 rounded-xs px-3 py-2"
           >
             {state.warnings.map((w) => (
-              <li key={w}>Check: {w}</li>
+              <li key={w} className="flex items-start gap-2">
+                <Icon name="triangle-alert" className="mt-0.5 size-4 shrink-0" />
+                <span>Check: {w}</span>
+              </li>
             ))}
           </ul>
         ) : null}
         {children}
         <div className="flex flex-wrap items-center gap-3">
-          <SubmitButton pending={pending} tone={tone}>
+          <SubmitButton pending={pending} variant={variant ?? toneToVariant(tone)}>
             {submit}
           </SubmitButton>
           {footer}
@@ -60,23 +150,22 @@ function useField(name: string, defaultValue?: string | number | null) {
   return {
     value: echoed ?? (defaultValue === null || defaultValue === undefined ? '' : String(defaultValue)),
     error: state.fieldErrors?.[name],
+    formId: state.formId,
   };
 }
-
-const inputClass =
-  'border-line bg-panel focus-visible:outline-accent rounded-xl border px-3.5 py-2.5 text-base outline-offset-2 focus-visible:outline-2 aria-[invalid=true]:border-red-700';
 
 function Described({ id, hint, error }: { id: string; hint?: ReactNode; error?: string }) {
   return (
     <>
       {hint ? (
-        <span id={`${id}-hint`} className="text-muted text-sm">
+        <span id={`${id}-hint`} className={hintClass}>
           {hint}
         </span>
       ) : null}
       {error ? (
-        <span id={`${id}-error`} className="text-sm font-semibold text-red-700 dark:text-red-300">
-          {error}
+        <span id={`${id}-error`} className={errorTextClass}>
+          <Icon name="octagon-x" className="mt-0.5 size-4 shrink-0" />
+          <span>{error}</span>
         </span>
       ) : null}
     </>
@@ -87,39 +176,60 @@ function describedBy(id: string, hint?: ReactNode, error?: string) {
   return [hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined;
 }
 
+/**
+ * The label text. "(optional)" when `optional` is set (§9.2: no asterisks). Until every page marks its
+ * optional fields (slice 2), required fields keep their "(required)" suffix.
+ */
+function LabelText({ label, required, optional }: { label: string; required?: boolean; optional?: boolean }) {
+  return (
+    <span className={labelClass}>
+      {label}
+      {optional ? <span className="text-muted font-normal"> (optional)</span> : null}
+      {required && !optional ? <span className="text-muted font-normal"> (required)</span> : null}
+    </span>
+  );
+}
+
 export function TextField({
   name,
   label,
   hint,
   defaultValue,
   required,
+  optional,
+  ident,
   ...input
 }: {
   name: string;
   label: string;
   hint?: ReactNode;
   defaultValue?: string | number | null;
+  /** Says "(optional)" in the label. */
+  optional?: boolean;
+  /** Registration, fleet number or container number: typed in the identifier style (§9.2, §9.9). */
+  ident?: boolean;
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'defaultValue' | 'name'>) {
-  const id = useId();
-  const { value, error } = useField(name, defaultValue);
+  const auto = useId();
+  const { value, error, formId } = useField(name, defaultValue);
+  const id = fieldId(formId, name, auto);
   return (
-    <label className="flex flex-col gap-1.5" htmlFor={id}>
-      <span className="text-sm font-semibold">
-        {label}
-        {required ? <span className="text-muted font-normal"> (required)</span> : null}
-      </span>
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id}>
+        <LabelText label={label} required={required} optional={optional} />
+      </label>
       <input
         id={id}
         name={name}
         defaultValue={value}
         key={value}
+        required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
-        className={inputClass}
+        className={`${inputClass} ${controlHeight} ${ident ? 'font-ident text-ident' : ''}`}
         {...input}
       />
       <Described id={id} hint={hint} error={error} />
-    </label>
+    </div>
   );
 }
 
@@ -129,18 +239,23 @@ export function TextArea({
   hint,
   defaultValue,
   rows = 3,
+  optional,
 }: {
   name: string;
   label: string;
   hint?: ReactNode;
   defaultValue?: string | null;
   rows?: number;
+  optional?: boolean;
 }) {
-  const id = useId();
-  const { value, error } = useField(name, defaultValue);
+  const auto = useId();
+  const { value, error, formId } = useField(name, defaultValue);
+  const id = fieldId(formId, name, auto);
   return (
-    <label className="flex flex-col gap-1.5" htmlFor={id}>
-      <span className="text-sm font-semibold">{label}</span>
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id}>
+        <LabelText label={label} optional={optional} />
+      </label>
       <textarea
         id={id}
         name={name}
@@ -149,10 +264,10 @@ export function TextArea({
         key={value}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
-        className={inputClass}
+        className={`${inputClass} py-1.5`}
       />
       <Described id={id} hint={hint} error={error} />
-    </label>
+    </div>
   );
 }
 
@@ -169,6 +284,7 @@ export function SelectField({
   defaultValue,
   blank,
   required,
+  optional,
 }: {
   name: string;
   label: string;
@@ -178,23 +294,23 @@ export function SelectField({
   /** Label of an empty first option (e.g. "None"); omit for no empty option. */
   blank?: string;
   required?: boolean;
+  optional?: boolean;
 }) {
-  const id = useId();
-  const { value, error } = useField(name, defaultValue);
+  const auto = useId();
+  const { value, error, formId } = useField(name, defaultValue);
+  const id = fieldId(formId, name, auto);
   return (
-    <label className="flex flex-col gap-1.5" htmlFor={id}>
-      <span className="text-sm font-semibold">
-        {label}
-        {required ? <span className="text-muted font-normal"> (required)</span> : null}
-      </span>
-      <select
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id}>
+        <LabelText label={label} required={required} optional={optional} />
+      </label>
+      <SelectControl
         id={id}
         name={name}
         defaultValue={value}
         key={value}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
-        className={`${inputClass} px-3`}
       >
         {blank !== undefined ? <option value="">{blank}</option> : null}
         {choices.map((c) => (
@@ -202,9 +318,9 @@ export function SelectField({
             {c.label}
           </option>
         ))}
-      </select>
+      </SelectControl>
       <Described id={id} hint={hint} error={error} />
-    </label>
+    </div>
   );
 }
 
@@ -223,11 +339,13 @@ export function CheckboxField({
 }) {
   const id = useId();
   const state = useContext(FormState);
+  const error = state.fieldErrors?.[name];
   const echoed =
     state.error && state.values ? (state.values[name] ?? '').split(',').includes(value) : undefined;
   const checked = echoed ?? defaultChecked ?? false;
   return (
-    <label className="flex items-start gap-2.5" htmlFor={id}>
+    // The label is the hit area, at least 36 px tall (§9.2).
+    <label className="flex min-h-9 items-start gap-2.5 py-2" htmlFor={id}>
       <input
         id={id}
         type="checkbox"
@@ -235,16 +353,13 @@ export function CheckboxField({
         value={value}
         defaultChecked={checked}
         key={String(checked)}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className="accent-accent mt-1 size-4"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, hint, error)}
+        className={`${checkClass} mt-px`}
       />
-      <span className="flex flex-col">
-        <span className="font-semibold">{label}</span>
-        {hint ? (
-          <span id={`${id}-hint`} className="text-muted text-sm">
-            {hint}
-          </span>
-        ) : null}
+      <span className="flex flex-col gap-0.5">
+        <span className={labelClass}>{label}</span>
+        <Described id={id} hint={hint} error={error} />
       </span>
     </label>
   );
@@ -253,9 +368,15 @@ export function CheckboxField({
 /** A form-level error that belongs to no visible field (e.g. the uploaded file). */
 export function FieldError({ name }: { name: string }) {
   const error = useContext(FormState).fieldErrors?.[name];
-  return error ? <span className="text-sm font-semibold text-red-700 dark:text-red-300">{error}</span> : null;
+  return error ? (
+    <span className={errorTextClass}>
+      <Icon name="octagon-x" className="mt-0.5 size-4 shrink-0" />
+      <span>{error}</span>
+    </span>
+  ) : null;
 }
 
+/** Two columns from 640 px (§6: 20 px between fields in two-column forms). */
 export function FieldGrid({ children }: { children: ReactNode }) {
-  return <div className="grid gap-4 sm:grid-cols-2">{children}</div>;
+  return <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">{children}</div>;
 }

@@ -1,31 +1,61 @@
 'use client';
-// Form building blocks shared by every page: labelled fields, a submit button that shows progress,
-// messages that screen readers announce, and the inline authenticator-code prompt for step-up.
+// Form building blocks shared by every page (blueprint §9.1, §9.2, §9.8): labelled fields, a submit
+// button that shows progress, messages that screen readers announce, and the inline
+// authenticator-code prompt for step-up. Class helpers live in ./styles (server-safe).
 import { useFormStatus } from 'react-dom';
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { Icon } from './icons';
+import {
+  buttonClass,
+  controlHeight,
+  hintClass,
+  inputClass,
+  labelClass,
+  toneToVariant,
+  type ButtonVariant,
+  type LegacyTone,
+} from './styles';
 
 export function Field({
   label,
   hint,
   name,
+  id,
   ...input
 }: { label: string; hint?: ReactNode; name: string } & InputHTMLAttributes<HTMLInputElement>) {
-  const hintId = hint ? `${name}-hint` : undefined;
+  const auto = useId();
+  const inputId = id ?? auto;
+  const hintId = hint ? `${inputId}-hint` : undefined;
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold">{label}</span>
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={inputId} className={labelClass}>
+        {label}
+      </label>
       <input
+        id={inputId}
         name={name}
         aria-describedby={hintId}
-        className="border-line bg-panel focus-visible:outline-accent rounded-xl border px-3.5 py-2.5 text-base outline-offset-2 focus-visible:outline-2"
+        className={`${inputClass} ${controlHeight}`}
         {...input}
       />
       {hint ? (
-        <span id={hintId} className="text-muted text-sm">
+        <span id={hintId} className={hintClass}>
           {hint}
         </span>
       ) : null}
-    </label>
+    </div>
+  );
+}
+
+/** A native select with field metrics and a square chevron (§9.3). */
+export function SelectControl({ className = '', ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className="relative flex">
+      <select className={`${inputClass} ${controlHeight} appearance-none pr-9 ${className}`} {...rest} />
+      <span className="text-muted pointer-events-none absolute inset-y-0 right-3 flex items-center">
+        <Icon name="chevron-down" />
+      </span>
+    </span>
   );
 }
 
@@ -33,56 +63,76 @@ export function Select({
   label,
   name,
   children,
+  id,
   ...rest
-}: { label: string; name: string; children: ReactNode } & React.SelectHTMLAttributes<HTMLSelectElement>) {
+}: { label: string; name: string; children: ReactNode } & SelectHTMLAttributes<HTMLSelectElement>) {
+  const auto = useId();
+  const selectId = id ?? auto;
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold">{label}</span>
-      <select
-        name={name}
-        className="border-line bg-panel focus-visible:outline-accent rounded-xl border px-3 py-2.5 text-base outline-offset-2 focus-visible:outline-2"
-        {...rest}
-      >
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={selectId} className={labelClass}>
+        {label}
+      </label>
+      <SelectControl id={selectId} name={name} {...rest}>
         {children}
-      </select>
-    </label>
+      </SelectControl>
+    </div>
   );
 }
 
+/**
+ * Submits its form. While the action runs, the label becomes the pending text ("Saving…"),
+ * the width stays (both labels share one grid cell), and a second submit is blocked.
+ * `variant` takes the §9.1 names; `tone` is the older name ("quiet" there means secondary).
+ */
 export function SubmitButton({
   children,
   pending,
-  tone = 'primary',
+  tone,
+  variant,
+  className = '',
 }: {
   children: ReactNode;
   pending: string;
-  tone?: 'primary' | 'quiet' | 'danger';
+  tone?: LegacyTone;
+  variant?: ButtonVariant;
+  className?: string;
 }) {
   const status = useFormStatus();
-  const styles = {
-    primary: 'bg-accent text-white hover:bg-accent-ink',
-    quiet: 'border border-line bg-panel hover:border-ink',
-    danger: 'border border-red-700/40 text-red-700 hover:bg-red-700 hover:text-white dark:text-red-300',
-  }[tone];
   return (
     <button
       type="submit"
       disabled={status.pending}
-      className={`${styles} focus-visible:outline-accent rounded-xl px-4 py-2.5 text-sm font-bold outline-offset-2 transition-colors focus-visible:outline-2 disabled:cursor-progress disabled:opacity-60`}
+      aria-busy={status.pending || undefined}
+      className={`${buttonClass(variant ?? toneToVariant(tone))} ${className}`}
     >
-      {status.pending ? pending : children}
+      <span className="grid">
+        <span className={`col-start-1 row-start-1 ${status.pending ? 'invisible' : ''}`}>{children}</span>
+        <span className={`col-start-1 row-start-1 ${status.pending ? '' : 'invisible'}`}>{pending}</span>
+      </span>
     </button>
   );
 }
 
-export function Message({ error, notice }: { error?: string; notice?: string }) {
+/** Inline form result (§9.8): an error is an alert, a notice a status. Never a toast for errors. */
+export function Message({
+  error,
+  notice,
+  announce = true,
+}: {
+  error?: string;
+  notice?: string;
+  /** False when focus moves to the problem instead, so the error isn't announced twice. */
+  announce?: boolean;
+}) {
   if (error) {
     return (
       <p
-        role="alert"
-        className="rounded-xl border border-red-700/30 bg-red-50 px-3.5 py-2.5 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200"
+        role={announce ? 'alert' : undefined}
+        className="bg-critical-subtle text-critical-text font-text text-small flex items-start gap-2 rounded-xs px-3 py-2"
       >
-        {error}
+        <Icon name="octagon-x" className="mt-0.5 size-4 shrink-0" />
+        <span>{error}</span>
       </p>
     );
   }
@@ -90,9 +140,10 @@ export function Message({ error, notice }: { error?: string; notice?: string }) 
     return (
       <p
         role="status"
-        className="rounded-xl border border-emerald-700/30 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
+        className="bg-success-subtle text-success font-text text-small flex items-start gap-2 rounded-xs px-3 py-2"
       >
-        {notice}
+        <Icon name="check" className="mt-0.5 size-4 shrink-0" />
+        <span>{notice}</span>
       </p>
     );
   }
@@ -103,7 +154,7 @@ export function Message({ error, notice }: { error?: string; notice?: string }) 
 export function StepUpField({ show }: { show?: boolean }) {
   if (!show) return null;
   return (
-    <div className="border-accent/40 bg-accent/5 flex flex-col gap-2 rounded-xl border p-3">
+    <div className="bg-primary-subtle flex flex-col gap-2 rounded-xs p-3">
       <Field
         label="Authenticator code"
         name="stepUpCode"

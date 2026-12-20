@@ -617,6 +617,8 @@ export interface ExpiringDocument extends DocumentRow {
   /** Registration and fleet number, or the driver's name and code. */
   subjectLabel: string;
   subjectDetail: string | null;
+  /** The document or the record it belongs to is sample data (rule 2): never counted as real. */
+  isSample: boolean;
 }
 
 /**
@@ -646,6 +648,9 @@ export async function listExpiringDocuments(ctx: TenantContext): Promise<{
         tFleet: s.trailers.fleetNumber,
         driverName: s.drivers.fullName,
         driverCode: s.drivers.driverCode,
+        vSample: s.vehicles.isSample,
+        tSample: s.trailers.isSample,
+        dSample: s.drivers.isSample,
       })
       .from(d)
       .innerJoin(
@@ -681,6 +686,7 @@ export async function listExpiringDocuments(ctx: TenantContext): Promise<{
         ...toDocumentRow(ctx, r.d, { name: r.name, blocksDispatchWhenExpired: r.blocks }, settings),
         subjectLabel: (r.vReg ?? r.tReg ?? r.driverName)!,
         subjectDetail: r.vFleet ?? r.tFleet ?? r.driverCode ?? null,
+        isSample: r.d.isSample || !!(r.vSample ?? r.tSample ?? r.dSample),
       })),
       today: settings.today,
       warningDays: settings.warningDays,
