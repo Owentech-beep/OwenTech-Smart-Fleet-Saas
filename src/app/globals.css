@@ -50,17 +50,6 @@
   /* Dialog and sheet scrim (§6, level 3). */
   --color-scrim: rgb(13 16 19 / 0.52);
 
-  /*
-   * Old names, kept as aliases so pages not yet restyled keep compiling and rendering.
-   * Remove after slice 2.
-   */
-  --color-accent: var(--color-primary);
-  --color-accent-ink: var(--color-primary);
-  --color-canvas: var(--color-ground);
-  --color-panel: var(--color-surface);
-  --color-line: var(--color-rule);
-  --radius-panel: var(--radius-sm);
-
   /* Type scale (§5). Pair with font-text or font-data for the face. */
   --text-title: 1.625rem;
   --text-title--line-height: 2rem;
@@ -235,6 +224,13 @@
   .ledger-fade {
     animation: ledger-fade linear both;
     animation-timeline: --ledger;
+  }
+}
+/* Stacked rows (below 640 px) have no sticky column, so no edge rule either. */
+@media (width < 40rem) {
+  [data-stack] .ledger-sticky {
+    animation: none;
+    box-shadow: none;
   }
 }
 @keyframes ledger-edge {

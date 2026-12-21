@@ -11,13 +11,20 @@ export default async function NewCustomerPage() {
   if (!state.permissions.includes('customers.manage'))
     return <Forbidden permission="customers.manage" what="adding customers" />;
   return (
-    <>
-      <PageHeader title="Add a customer">
+    <div className="max-w-form flex w-full flex-col gap-5">
+      <PageHeader
+        title="Add a customer"
+        breadcrumb={[
+          { label: 'Directory' },
+          { label: 'Customers', href: '/customers' },
+          { label: 'Add a customer' },
+        ]}
+      >
         <TextLink href="/customers">Back to customers</TextLink>
       </PageHeader>
       <Panel>
         <CustomerForm />
       </Panel>
-    </>
+    </div>
   );
 }

@@ -4,6 +4,8 @@ import { IMPORT_COLUMNS, importTemplate } from '@/server/data';
 import { requireTenant } from '@/server/auth/session';
 import { IMPORT_KINDS, type ImportKind } from '@/domain/master-data';
 import { Forbidden, PageHeader, Panel } from '../../../_components/frame';
+import { Icon } from '../../../_components/icons';
+import { buttonClass } from '../../../_components/styles';
 import { param, type SearchParams } from '../../_master/parts';
 import { ImportFlow } from './import-flow';
 
@@ -29,14 +31,16 @@ export default async function ImportPage({ searchParams }: { searchParams: Searc
         title="Import from a spreadsheet"
         intro="Add many records at once. You see every problem before anything is saved, and only the rows without problems are imported."
       />
+      {/* The chosen kind carries a check, a darker edge and heavier weight, not colour alone. */}
       <nav aria-label="What to import" className="flex flex-wrap gap-2">
         {allowed.map((k) => (
           <Link
             key={k}
             href={`/fleet/import?kind=${k}`}
             aria-current={k === kind ? 'page' : undefined}
-            className={`rounded-xl border px-4 py-2 text-sm font-bold ${k === kind ? 'bg-ink text-canvas border-ink' : 'border-line bg-panel hover:border-ink'}`}
+            className={`${buttonClass('secondary')} aria-[current=page]:border-ink aria-[current=page]:bg-band aria-[current=page]:font-semibold`}
           >
+            {k === kind ? <Icon name="check" /> : null}
             {LABEL[k]}
           </Link>
         ))}
@@ -48,11 +52,13 @@ export default async function ImportPage({ searchParams }: { searchParams: Searc
         title="Columns"
         intro="Headings can be in any order. Upper or lower case and spaces don’t matter."
       >
-        <ul className="flex flex-col gap-2 text-sm">
+        <ul className="border-rule divide-rule text-small flex flex-col divide-y border-y">
           {columns.map((c) => (
-            <li key={c.column}>
-              <code className="bg-canvas rounded px-1.5 py-0.5">{c.column}</code>
-              {c.required ? <strong> required</strong> : null}
+            <li key={c.column} className="py-2">
+              <code className="bg-band text-ink font-data text-data rounded-xs px-1.5 py-0.5">
+                {c.column}
+              </code>
+              {c.required ? <strong className="font-semibold"> required</strong> : null}
               {c.help ? ` ${c.help}` : ''}
               {c.aliases?.length ? (
                 <span className="text-muted"> Also accepted: {c.aliases.join(', ')}.</span>

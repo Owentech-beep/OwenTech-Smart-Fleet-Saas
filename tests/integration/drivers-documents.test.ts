@@ -21,6 +21,7 @@ import {
   updateDocumentType,
   updateDriver,
   updateExpiryWarningDays,
+  worstDocumentExpiry,
   type DocumentTypeRow,
   type TenantContext,
 } from '@/server/data';
@@ -351,6 +352,83 @@ describe('documents', () => {
     await expect(updateExpiryWarningDays(as(c, 'fleet_manager'), '10')).rejects.toMatchObject({
       status: 403,
     });
+  });
+
+  it('gives each record its worst current document for the lists’ Documents column', async () => {
+    const o = await newOwner('Worst expiry');
+    const c = await o.ctx();
+    const t = await listDocumentTypes(c);
+    const tid = (k: string) => t.find((x) => x.key === k)!.id;
+    const now = today();
+    const v1 = await createAsset(c, 'vehicle', { registration: 'WX 1', kind: 'truck_tractor' });
+    const v2 = await createAsset(c, 'vehicle', { registration: 'WX 2', kind: 'truck_tractor' });
+    const v3 = await createAsset(c, 'vehicle', { registration: 'WX 3', kind: 'rigid' });
+    const v4 = await createAsset(c, 'vehicle', { registration: 'WX 4', kind: 'rigid' });
+    const d = await createDriver(c, { fullName: 'Sample Driver', driverCode: tag('W') });
+
+    // v1: one expired, one due, one valid, one with no expiry date.
+    await addDocument(c, 'vehicle', v1.id, { documentTypeId: tid('vehicle_cross_border_permit') });
+    await addDocument(c, 'vehicle', v1.id, {
+      documentTypeId: tid('vehicle_insurance'),
+      expiresOn: addDays(now, 200),
+    });
+    await addDocument(c, 'vehicle', v1.id, {
+      documentTypeId: tid('vehicle_roadworthy'),
+      expiresOn: addDays(now, 4),
+    });
+    await addDocument(c, 'vehicle', v1.id, {
+      documentTypeId: tid('vehicle_licence_disc'),
+      expiresOn: addDays(now, -2),
+    });
+    // v2: only a document without an expiry date.
+    await addDocument(c, 'vehicle', v2.id, { documentTypeId: tid('vehicle_cross_border_permit') });
+    // v3: an expired disc renewed, and an expired insurance archived as a mistake: both ignored.
+    const old = await addDocument(c, 'vehicle', v3.id, {
+      documentTypeId: tid('vehicle_licence_disc'),
+      expiresOn: addDays(now, -30),
+    });
+    await renewDocument(c, old.id, { expiresOn: addDays(now, 300) });
+    const wrong = await addDocument(c, 'vehicle', v3.id, {
+      documentTypeId: tid('vehicle_insurance'),
+      expiresOn: addDays(now, -5),
+    });
+    await setDocumentArchived(c, wrong.id, true, 'Wrong vehicle');
+    // v4: no documents at all.
+    await addDocument(c, 'driver', d.id, {
+      documentTypeId: tid('prdp'),
+      number: 'P9',
+      expiresOn: addDays(now, -1),
+    });
+
+    const worst = await worstDocumentExpiry(c, 'vehicle', [v1.id, v2.id, v3.id, v4.id]);
+    expect(worst.get(v1.id)).toEqual({
+      status: { state: 'expired', daysLeft: -2 },
+      typeName: 'Licence disc',
+      blocksDispatchWhenExpired: true,
+      needingAction: 2,
+    });
+    expect(worst.get(v2.id)).toMatchObject({ status: { state: 'no_expiry' }, needingAction: 0 });
+    expect(worst.get(v3.id)).toMatchObject({ status: { state: 'valid', daysLeft: 300 }, needingAction: 0 });
+    expect(worst.has(v4.id)).toBe(false);
+    expect(await worstDocumentExpiry(c, 'vehicle', [])).toEqual(new Map());
+
+    // Drivers: dispatchers (drivers.contact.view) see the state; finance sees neither drivers'
+    // credentials nor the fleet's documents.
+    const forDispatcher = await worstDocumentExpiry(as(c, 'dispatcher'), 'driver', [d.id]);
+    expect(forDispatcher.get(d.id)).toMatchObject({
+      status: { state: 'expired' },
+      typeName: expect.any(String),
+    });
+    expect(forDispatcher.get(d.id)).not.toHaveProperty('number');
+    await expect(worstDocumentExpiry(as(c, 'finance'), 'driver', [d.id])).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(worstDocumentExpiry(as(c, 'finance'), 'vehicle', [v1.id])).rejects.toMatchObject({
+      status: 403,
+    });
+
+    // Another company's IDs find nothing, even passed in directly.
+    expect((await worstDocumentExpiry(ctxB, 'vehicle', [v1.id, v2.id])).size).toBe(0);
   });
 
   it('another company’s documents return 404, and B’s rows never appear', async () => {

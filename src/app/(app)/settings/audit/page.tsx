@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { listAuditEvents, type AuditEntry } from '@/server/data';
 import { SYSTEM_ROLES } from '@/server/auth/permissions';
 import { requireTenant } from '@/server/auth/session';
-import { Forbidden, PageHeader, Panel } from '../../../_components/frame';
+import { Forbidden, PageHeader } from '../../../_components/frame';
 import { formatDateTime } from '../../../_components/format';
+import { ButtonLink, DataTable, EmptyState } from '../../../_components/records';
 
 export const metadata: Metadata = { title: 'Audit log · SmartFleet' };
 
@@ -131,54 +131,40 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         title="Audit log"
         intro="Sign-ins, invitations, role changes, settings and record changes in your company. Nobody can edit or delete these records, including OwenTech."
       />
-      <Panel>
-        {events.length === 0 ? (
-          <p className="text-muted">{before ? 'No older events.' : 'Nothing recorded yet.'}</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[36rem] text-left text-sm">
-              <caption className="sr-only">Audit events, newest first</caption>
-              <thead className="text-muted">
-                <tr>
-                  <th scope="col" className="py-2 pr-4 font-semibold">
-                    When
-                  </th>
-                  <th scope="col" className="py-2 pr-4 font-semibold">
-                    Who
-                  </th>
-                  <th scope="col" className="py-2 font-semibold">
-                    What
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-line divide-y">
-                {events.map((e) => (
-                  <tr key={e.id}>
-                    <td className="py-2.5 pr-4 whitespace-nowrap tabular-nums">{formatDateTime(e.at, tz)}</td>
-                    <td className="py-2.5 pr-4">{e.actorName ?? 'System'}</td>
-                    <td className="py-2.5">{describe(e)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <div className="flex gap-4 text-sm font-semibold">
+      {events.length === 0 ? (
+        <EmptyState>{before ? 'No older events.' : 'Nothing recorded yet.'}</EmptyState>
+      ) : (
+        <DataTable
+          caption="Audit events, newest first"
+          rows={events}
+          rowKey={(e) => e.id}
+          columns={[
+            {
+              header: 'When',
+              cell: (e) => <span className="whitespace-nowrap tabular-nums">{formatDateTime(e.at, tz)}</span>,
+            },
+            { header: 'Who', cell: (e) => e.actorName ?? 'System' },
+            { header: 'What', cell: (e) => describe(e) },
+          ]}
+        />
+      )}
+      {before || (last && events.length === PAGE) ? (
+        <nav aria-label="Audit log pages" className="flex flex-wrap gap-3">
           {before ? (
-            <Link href="/settings/audit" className="underline underline-offset-4">
+            <ButtonLink href="/settings/audit" variant="secondary">
               Newest
-            </Link>
+            </ButtonLink>
           ) : null}
           {last && events.length === PAGE ? (
-            <Link
+            <ButtonLink
               href={`/settings/audit?before=${encodeURIComponent(last.at.toISOString())}`}
-              className="underline underline-offset-4"
+              variant="secondary"
             >
               Older
-            </Link>
+            </ButtonLink>
           ) : null}
-        </div>
-      </Panel>
+        </nav>
+      ) : null}
     </>
   );
 }

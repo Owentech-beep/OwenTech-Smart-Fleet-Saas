@@ -135,7 +135,7 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
         {items.map((c, i) => {
           const last = i === items.length - 1;
           return (
-            <li key={`${c.label}-${i}`} className="flex items-center gap-1">
+            <li key={`${c.label}-${i}`} className="flex min-w-0 items-center gap-1">
               {c.href && !last ? (
                 <Link
                   href={c.href}
@@ -144,7 +144,9 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
                   {c.label}
                 </Link>
               ) : (
-                <span aria-current={last ? 'page' : undefined}>{c.label}</span>
+                <span aria-current={last ? 'page' : undefined} className="[overflow-wrap:anywhere]">
+                  {c.label}
+                </span>
               )}
               {last ? null : <Icon name="chevron-right" className="size-3.5 shrink-0" />}
             </li>
@@ -181,10 +183,14 @@ export function PageHeader({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex max-w-read min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className={ident ? 'font-ident text-ident-lg' : 'text-title max-sm:text-title-sm'}>{title}</h1>
+            <h1
+              className={`min-w-0 [overflow-wrap:anywhere] ${ident ? 'font-ident text-ident-lg' : 'text-title max-sm:text-title-sm'}`}
+            >
+              {title}
+            </h1>
             {status}
           </div>
-          {intro ? <p className="text-muted">{intro}</p> : null}
+          {intro ? <p className="text-muted [overflow-wrap:anywhere]">{intro}</p> : null}
         </div>
         {children ? (
           <div className="flex flex-wrap items-center gap-3 max-sm:w-full max-sm:[&>*]:w-full">
@@ -202,9 +208,15 @@ export function Panel({
   children,
   intro,
   actions,
+  headingId,
 }: {
   title?: string;
   intro?: ReactNode;
+  /**
+   * An id for the h2, which can then take focus (`tabIndex={-1}`): where focus goes when an action
+   * removes the row the user was in (`useReturnFocusOnRemoval`).
+   */
+  headingId?: string;
   /** Panel actions, on the right of the title. */
   actions?: ReactNode;
   children: ReactNode;
@@ -214,7 +226,13 @@ export function Panel({
       {title ? (
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <h2 className="text-heading">{title}</h2>
+            <h2
+              id={headingId}
+              tabIndex={headingId ? -1 : undefined}
+              className={`text-heading ${headingId ? `rounded-xs ${focusRing}` : ''}`}
+            >
+              {title}
+            </h2>
             {intro ? <p className="text-muted text-small">{intro}</p> : null}
           </div>
           {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}

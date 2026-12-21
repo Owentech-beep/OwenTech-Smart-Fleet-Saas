@@ -126,9 +126,11 @@ export {
   updateDocument,
   updateDocumentType,
   updateExpiryWarningDays,
+  worstDocumentExpiry,
   type DocumentRow,
   type DocumentTypeRow,
   type ExpiringDocument,
+  type WorstExpiry,
 } from './documents';
 export {
   IMPORT_COLUMNS,

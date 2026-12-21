@@ -6,7 +6,7 @@ import { Field, Message, SubmitButton } from '../../_components/form';
 export function PasswordForm({ email }: { email: string }) {
   const [state, action] = useActionState(changePasswordAction, {});
   return (
-    <form action={action} className="flex max-w-md flex-col gap-4">
+    <form action={action} className="flex max-w-form flex-col items-start gap-4 [&>div]:w-full">
       <input type="hidden" name="username" autoComplete="username" value={email} readOnly />
       <Field
         label="Current password"
@@ -35,13 +35,11 @@ export function PasswordForm({ email }: { email: string }) {
 export function SignOutOthersButton() {
   const [state, action] = useActionState(signOutOthersAction, {});
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} className="flex flex-col items-start gap-3">
       <Message error={state.error} notice={state.notice} />
-      <div>
-        <SubmitButton pending="Signing out…" tone="quiet">
-          Sign out all other devices
-        </SubmitButton>
-      </div>
+      <SubmitButton pending="Signing out…" variant="secondary">
+        Sign out all other devices
+      </SubmitButton>
     </form>
   );
 }

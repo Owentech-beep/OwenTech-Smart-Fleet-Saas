@@ -695,6 +695,75 @@ export async function listExpiringDocuments(ctx: TenantContext): Promise<{
   });
 }
 
+// ---- Worst expiry per record (the lists' Documents column, blueprint §8.2) -------------------
+
+export interface WorstExpiry {
+  /** The current document that expires first (expired before due before valid before none). */
+  status: ExpiryStatus;
+  typeName: string;
+  blocksDispatchWhenExpired: boolean;
+  /** How many current documents on the record are expired or due, this one included. */
+  needingAction: number;
+}
+
+/**
+ * For each of `subjectIds`, its current document (not replaced, not archived) that expires first.
+ * A record with no current documents is absent from the map. Only type, status and expiry are
+ * returned, never numbers or files, so `drivers.contact.view` is enough for drivers (the same
+ * rule as their documents panel); vehicles and trailers need `fleet.view`.
+ */
+export async function worstDocumentExpiry(
+  ctx: TenantContext,
+  subject: DocumentSubject,
+  subjectIds: string[],
+): Promise<Map<string, WorstExpiry>> {
+  assertCanView(ctx, subject);
+  const out = new Map<string, WorstExpiry>();
+  if (!subjectIds.length) return out;
+  return withTenant(ctx, async (tx) => {
+    const settings = await expirySettings(tx, ctx.orgId);
+    const d = s.documents;
+    const col = subjectColumn(subject);
+    const rows = await tx
+      .select({
+        subjectId: col,
+        expiresOn: d.expiresOn,
+        name: s.documentTypes.name,
+        blocks: s.documentTypes.blocksDispatchWhenExpired,
+      })
+      .from(d)
+      .innerJoin(
+        s.documentTypes,
+        and(eq(s.documentTypes.organisationId, d.organisationId), eq(s.documentTypes.id, d.documentTypeId)),
+      )
+      .where(
+        and(
+          eq(d.subjectKind, subject),
+          inArray(col, subjectIds),
+          isNull(d.supersededAt),
+          isNull(d.archivedAt),
+        ),
+      )
+      // Earliest expiry first, so the first row per record is its worst; no expiry date last.
+      .orderBy(sql`${d.expiresOn} asc nulls last`, asc(s.documentTypes.name));
+    for (const r of rows) {
+      const id = r.subjectId!;
+      const status = expiryStatus(r.expiresOn, settings.today, settings.warningDays);
+      const acting = status.state === 'expired' || status.state === 'due' ? 1 : 0;
+      const seen = out.get(id);
+      if (seen) seen.needingAction += acting;
+      else
+        out.set(id, {
+          status,
+          typeName: r.name,
+          blocksDispatchWhenExpired: r.blocks,
+          needingAction: acting,
+        });
+    }
+    return out;
+  });
+}
+
 export async function updateExpiryWarningDays(
   ctx: TenantContext,
   raw: string,

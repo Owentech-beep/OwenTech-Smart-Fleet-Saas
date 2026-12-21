@@ -72,7 +72,11 @@ export async function saveLocationAction(_prev: ActionState, fd: FormData): Prom
   });
   if (result.error) return result;
   const back = field(fd, 'returnTo');
-  if (createdId) redirect(back.startsWith('/customers/') ? back : `/locations/${createdId}`);
+  // Only back to a customer page (a site added from it), never anywhere a form value says.
+  const toCustomer = /^\/customers\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    back,
+  );
+  if (createdId) redirect(toCustomer ? back : `/locations/${createdId}`);
   revalidatePath(`/locations/${id}`);
   return result;
 }

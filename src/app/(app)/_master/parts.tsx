@@ -11,8 +11,17 @@ import {
   type DocumentSubject,
 } from '@/domain/master-data';
 import { Panel } from '../../_components/frame';
+import { DOCUMENTS_HEADING_ID } from './ids';
 import { formatDateTime } from '../../_components/format';
-import { DataTable, EmptyState, ExpiryBadge, formatCalendarDate } from '../../_components/records';
+import {
+  DataTable,
+  Disclosure,
+  DispatchBlockNote,
+  EmptyState,
+  ExpiryBadge,
+  formatCalendarDate,
+} from '../../_components/records';
+import { focusRing } from '../../_components/styles';
 import { AddDocumentForm, DocumentActions } from './forms';
 
 /** Another company's record, or a malformed ID, is a plain 404 page. */
@@ -61,6 +70,7 @@ export async function DocumentsPanel({
   return (
     <Panel
       title="Documents and expiry dates"
+      headingId={DOCUMENTS_HEADING_ID}
       intro={
         subject === 'driver'
           ? 'Licences, PrDPs and other credentials your company tracks. You decide which ones apply.'
@@ -70,17 +80,41 @@ export async function DocumentsPanel({
       {current.length === 0 ? (
         <EmptyState>No documents recorded yet.</EmptyState>
       ) : (
+        // The document first, its status second (§9.5), so expired and due ones scan down one column.
         <DataTable
           caption="Current documents"
           rows={current}
           rowKey={(d) => d.id}
           columns={[
             { header: 'Document', cell: (d) => <span className="font-semibold">{d.typeName}</span> },
+            {
+              header: 'Status',
+              status: true,
+              cell: (d) => (
+                <span className="flex flex-col items-start gap-1 max-sm:items-end">
+                  <ExpiryBadge status={d.status} />
+                  {/* Only under an expired plate (§8.2); valid documents carry no dispatch line. */}
+                  {d.status.state === 'expired' && d.blocksDispatchWhenExpired ? <DispatchBlockNote /> : null}
+                </span>
+              ),
+            },
             ...(showNumbers
-              ? [{ header: 'Number', cell: (d: (typeof current)[number]) => d.number ?? '—' }]
+              ? [
+                  {
+                    header: 'Number',
+                    cell: (d: (typeof current)[number]) =>
+                      d.number ? d.number : <span className="text-muted">—</span>,
+                  },
+                ]
               : []),
-            { header: 'Expires', cell: (d) => formatCalendarDate(d.expiresOn) },
-            ...(current.some((d) => d.hasFile !== undefined)
+            {
+              header: 'Expires',
+              cell: (d) =>
+                d.expiresOn ? formatCalendarDate(d.expiresOn) : <span className="text-muted">—</span>,
+            },
+            // Scans: only where this viewer may see them, and only if uploads are on or one exists.
+            ...(current.some((d) => d.hasFile !== undefined) &&
+            (uploadsEnabled() || current.some((d) => d.hasFile))
               ? [
                   {
                     header: 'Scan',
@@ -88,27 +122,27 @@ export async function DocumentsPanel({
                       d.hasFile ? (
                         <a
                           href={`/api/documents/${d.id}/file`}
-                          className="text-accent-ink font-semibold underline underline-offset-4"
+                          className={`text-primary rounded-xs underline underline-offset-4 ${focusRing}`}
                         >
-                          Download
+                          Download<span className="sr-only"> the {d.typeName} scan</span>
                         </a>
                       ) : (
                         <span className="text-muted">None</span>
                       ),
-                    wide: true,
                   },
                 ]
               : []),
-            { header: 'Status', cell: (d) => <ExpiryBadge status={d.status} /> },
             ...(canManage
               ? [
                   {
                     header: 'Change',
+                    stackFull: true,
                     cell: (d: (typeof current)[number]) => (
                       <DocumentActions
                         subject={subject}
                         subjectId={subjectId}
                         uploads={uploadsEnabled()}
+                        typeName={d.typeName}
                         doc={{ ...d, hasNumber: typeById.get(d.documentTypeId)?.hasNumber ?? true }}
                       />
                     ),
@@ -119,25 +153,19 @@ export async function DocumentsPanel({
         />
       )}
       {canManage && !archived && types.length ? (
-        <details className="border-line rounded-xl border p-3">
-          <summary className="cursor-pointer font-semibold">Add a document</summary>
-          <div className="mt-3">
-            <AddDocumentForm
-              subject={subject}
-              subjectId={subjectId}
-              types={types.map((t) => ({ id: t.id, name: t.name, hasNumber: t.hasNumber }))}
-            />
-          </div>
-        </details>
+        <Disclosure title="Add a document">
+          <AddDocumentForm
+            subject={subject}
+            subjectId={subjectId}
+            types={types.map((t) => ({ id: t.id, name: t.name, hasNumber: t.hasNumber }))}
+          />
+        </Disclosure>
       ) : null}
       {history.length ? (
-        <details>
-          <summary className="text-muted cursor-pointer text-sm font-semibold">
-            Earlier and archived documents ({history.length})
-          </summary>
-          <ul className="divide-line mt-2 flex flex-col divide-y text-sm">
+        <Disclosure muted title={`Earlier and archived documents (${history.length})`}>
+          <ul className="divide-rule text-small flex flex-col divide-y">
             {history.map((d) => (
-              <li key={d.id} className="py-2">
+              <li key={d.id} className="py-2 first:pt-0">
                 <span className="font-semibold">{d.typeName}</span>
                 {d.number ? ` ${d.number}` : ''}, valid to {formatCalendarDate(d.expiresOn)}.{' '}
                 <span className="text-muted">
@@ -146,7 +174,7 @@ export async function DocumentsPanel({
               </li>
             ))}
           </ul>
-        </details>
+        </Disclosure>
       ) : null}
     </Panel>
   );
@@ -165,11 +193,11 @@ export function StatusHistory({ events, timeZone }: { events: StatusEvent[]; tim
       {events.length === 0 ? (
         <p className="text-muted">No changes yet.</p>
       ) : (
-        <ul className="divide-line flex flex-col divide-y">
+        <ul className="border-rule divide-rule flex flex-col divide-y border-y">
           {events.map((e) => (
             <li key={e.id} className="flex flex-col gap-0.5 py-2.5">
               <span className="font-semibold">{describeEvent(e)}</span>
-              <span className="text-muted text-sm">
+              <span className="text-muted text-small">
                 {formatDateTime(e.eventTime, timeZone)} · {e.actorName ?? 'a former member'} ·{' '}
                 {SOURCE_TYPE_LABELS[e.sourceType]}
                 {e.reason ? ` · “${e.reason}”` : ''}

@@ -1,17 +1,33 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import { customerOptions, getLocation } from '@/server/data';
 import { archiveLocationAction } from '../../../_actions/master';
 import { requireTenant } from '@/server/auth/session';
+import { safeListReturn } from '@/server/auth/safe-next';
 import { COUNTRY_NAMES, LOCATION_KIND_LABELS, PROVINCE_NAMES, type Province } from '@/domain/master-data';
 import { Forbidden, PageHeader, Panel } from '../../../_components/frame';
 import { formatDate } from '../../../_components/format';
-import { ArchivedNotice, Badge, Details, SampleBanner, TextLink } from '../../../_components/records';
+import {
+  ArchivedNotice,
+  Details,
+  Disclosure,
+  RecordStatus,
+  SampleBanner,
+  StatusMark,
+  TextLink,
+} from '../../../_components/records';
 import { ArchiveForm, LocationForm } from '../../_master/forms';
-import { found } from '../../_master/parts';
+import { found, type SearchParams } from '../../_master/parts';
 
 export const metadata: Metadata = { title: 'Location · SmartFleet' };
 
-export default async function LocationPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LocationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: SearchParams;
+}) {
   const { id } = await params;
   const { ctx, state } = await requireTenant(`/locations/${id}`);
   const has = (p: string) => state.permissions.includes(p);
@@ -21,15 +37,32 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
   const canManage = l.kind === 'customer_site' ? has('customers.manage') : has('locations.manage');
   const customers = canManage && has('customers.view') ? await customerOptions(ctx) : [];
   const hasPosition = l.latitude !== null && l.longitude !== null;
+  // The list's own path and filters, or the plain list: never anywhere else (blueprint §7).
+  const back = safeListReturn((await searchParams).from, '/locations');
   return (
-    <>
-      <PageHeader title={l.name} intro={LOCATION_KIND_LABELS[l.kind]}>
-        <TextLink href="/locations">All locations</TextLink>
+    <div className="max-w-page flex w-full flex-col gap-5 min-[90rem]:gap-6">
+      <PageHeader
+        title={l.name}
+        breadcrumb={[{ label: 'Directory' }, { label: 'Locations', href: back }, { label: l.name }]}
+        status={
+          <>
+            <RecordStatus archived={archived} />
+            {/* Provenance (§8.4): a position is typed in by hand or not there at all. */}
+            {hasPosition ? (
+              <StatusMark kind="matte" icon="pencil">
+                Map position: Manual
+              </StatusMark>
+            ) : (
+              <StatusMark kind="matte-muted" icon="circle-empty">
+                Map position: No data
+              </StatusMark>
+            )}
+          </>
+        }
+        intro={LOCATION_KIND_LABELS[l.kind]}
+      >
+        <TextLink href={back}>Back to locations</TextLink>
       </PageHeader>
-      <div className="flex flex-wrap gap-2">
-        {archived ? <Badge tone="muted">Archived</Badge> : <Badge tone="ok">Active</Badge>}
-        <Badge tone="muted">{hasPosition ? 'Map position: Manual' : 'Map position: No data'}</Badge>
-      </div>
       <SampleBanner show={l.isSample} />
       {archived ? (
         <ArchivedNotice
@@ -47,11 +80,15 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
               ? ([
                   [
                     'Customer',
-                    <TextLink key="c" href={`/customers/${l.customerId}`}>
-                      {l.customerName}
-                    </TextLink>,
+                    has('customers.view') ? (
+                      <TextLink key="c" href={`/customers/${l.customerId}`}>
+                        {l.customerName}
+                      </TextLink>
+                    ) : (
+                      l.customerName
+                    ),
                   ],
-                ] as [string, React.ReactNode][])
+                ] as [string, ReactNode][])
               : []),
             [
               'Address',
@@ -67,14 +104,20 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
                 .join(', '),
             ],
             ['Country', COUNTRY_NAMES[l.country] ?? l.country],
-            ['Map position', hasPosition ? `${l.latitude}, ${l.longitude} (entered by hand)` : 'No data'],
-            ['Notes', l.notes ? <span className="font-normal whitespace-pre-line">{l.notes}</span> : null],
+            [
+              'Map position',
+              hasPosition ? (
+                `${l.latitude}, ${l.longitude} (entered by hand)`
+              ) : (
+                <span className="text-muted">No data</span>
+              ),
+            ],
+            ['Notes', l.notes ? <span className="whitespace-pre-line">{l.notes}</span> : null],
           ]}
         />
         {canManage && !archived ? (
-          <details className="border-line rounded-xl border p-3">
-            <summary className="cursor-pointer font-semibold">Edit details</summary>
-            <div className="mt-3">
+          <div>
+            <Disclosure title="Edit details">
               <LocationForm
                 values={{ ...l }}
                 customers={customers}
@@ -82,15 +125,18 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
                   l.kind === 'customer_site' && !has('locations.manage') ? 'customer_site' : undefined
                 }
               />
-            </div>
-          </details>
+            </Disclosure>
+            <Disclosure title="Archive place">
+              <ArchiveForm action={archiveLocationAction} id={l.id} isArchived={false} what="place" />
+            </Disclosure>
+          </div>
         ) : null}
       </Panel>
-      {canManage ? (
-        <Panel title={archived ? 'Restore' : 'Archive'}>
-          <ArchiveForm action={archiveLocationAction} id={l.id} isArchived={archived} what="place" />
+      {canManage && archived ? (
+        <Panel title="Restore">
+          <ArchiveForm action={archiveLocationAction} id={l.id} isArchived what="place" />
         </Panel>
       ) : null}
-    </>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { customerOptions } from '@/server/data';
 import { requireTenant } from '@/server/auth/session';
-import { Forbidden, PageHeader, Panel } from '../../../_components/frame';
+import { Forbidden, PageHeader, Panel, type Crumb } from '../../../_components/frame';
 import { TextLink } from '../../../_components/records';
 import { LocationForm } from '../../_master/forms';
 import { param, type SearchParams } from '../../_master/parts';
@@ -19,19 +19,26 @@ export default async function NewLocationPage({ searchParams }: { searchParams: 
   } else if (!has('locations.manage'))
     return <Forbidden permission="locations.manage" what="adding places" />;
   const customers = has('customers.view') ? await customerOptions(ctx) : [];
+  const title = customerId ? 'Add a customer site' : 'Add a place';
+  const customerHref = customerId ? `/customers/${encodeURIComponent(customerId)}` : null;
+  const breadcrumb: Crumb[] = customerHref
+    ? [{ label: 'Directory' }, { label: 'Customers', href: '/customers' }, { label: title }]
+    : [{ label: 'Directory' }, { label: 'Locations', href: '/locations' }, { label: title }];
   return (
-    <>
-      <PageHeader title={customerId ? 'Add a customer site' : 'Add a place'}>
-        <TextLink href={customerId ? `/customers/${customerId}` : '/locations'}>Back</TextLink>
+    <div className="max-w-form flex w-full flex-col gap-5">
+      <PageHeader title={title} breadcrumb={breadcrumb}>
+        <TextLink href={customerHref ?? '/locations'}>
+          {customerHref ? 'Back to the customer' : 'Back to locations'}
+        </TextLink>
       </PageHeader>
       <Panel>
         <LocationForm
           customers={customers}
           values={customerId ? { kind: 'customer_site', customerId } : {}}
           fixedKind={customerId || !has('locations.manage') ? 'customer_site' : undefined}
-          returnTo={customerId ? `/customers/${customerId}` : undefined}
+          returnTo={customerHref ?? undefined}
         />
       </Panel>
-    </>
+    </div>
   );
 }

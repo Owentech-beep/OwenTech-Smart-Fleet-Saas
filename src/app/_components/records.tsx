@@ -39,8 +39,8 @@ export type StatusKind =
   | 'sample';
 
 const STATUS_STYLES: Record<StatusKind, string> = {
-  'plate-signal': 'border-signal-edge bg-signal text-on-signal',
-  'plate-critical': 'border-critical-edge bg-critical text-on-critical',
+  'plate-signal': 'border-signal-edge bg-signal text-on-signal whitespace-nowrap',
+  'plate-critical': 'border-critical-edge bg-critical text-on-critical whitespace-nowrap',
   'marked-warning': 'border-transparent bg-warning-subtle text-warning-ink',
   'marked-critical': 'border-transparent bg-critical-subtle text-critical-text',
   matte: 'border-transparent text-ink',
@@ -65,28 +65,6 @@ export function StatusMark({
       <Icon name={icon} className="size-4 shrink-0" />
       <span className="min-w-0">{children}</span>
     </span>
-  );
-}
-
-type Tone = 'ok' | 'warn' | 'bad' | 'muted';
-
-const LEGACY: Record<Tone, [StatusKind, IconName]> = {
-  ok: ['matte', 'circle-check'],
-  warn: ['marked-warning', 'triangle-alert'],
-  bad: ['marked-critical', 'octagon-x'],
-  muted: ['matte-muted', 'circle-dash'],
-};
-
-/**
- * The older tone names, mapped onto the tiers: ok → matte (fine is matte), warn and bad → marked,
- * muted → matte muted. New code uses StatusMark, or the specific badges below.
- */
-export function Badge({ tone, icon, children }: { tone: Tone; icon?: IconName; children: ReactNode }) {
-  const [kind, defaultIcon] = LEGACY[tone];
-  return (
-    <StatusMark kind={kind} icon={icon ?? defaultIcon}>
-      {children}
-    </StatusMark>
   );
 }
 
@@ -164,6 +142,47 @@ export function DispatchBlockNote() {
     <span className="text-muted text-small flex items-center gap-1.5">
       <Icon name="lock" className="size-4 shrink-0" />
       Will block dispatch once trips are switched on
+    </span>
+  );
+}
+
+/**
+ * The lists' Documents column (§8.2, §15): the record's worst current document. Expired or due is a
+ * plate with the document's name beside it, and "+2 more" when others need action too; valid and
+ * no expiry are matte, so a healthy list carries no colour. A record without documents says so.
+ * Archived records show a dash: their documents no longer need action.
+ */
+export function DocumentsCell({
+  worst,
+  archived = false,
+}: {
+  worst:
+    | { status: ExpiryStatus; typeName: string; blocksDispatchWhenExpired: boolean; needingAction: number }
+    | undefined;
+  archived?: boolean;
+}) {
+  if (archived) return <span className="text-muted">—</span>;
+  if (!worst)
+    return (
+      <StatusMark kind="matte-muted" icon="circle-empty">
+        No documents
+      </StatusMark>
+    );
+  const acting = worst.status.state === 'expired' || worst.status.state === 'due';
+  if (!acting) return <ExpiryBadge status={worst.status} />;
+  const more = worst.needingAction - 1;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      <ExpiryBadge status={worst.status} />
+      <span className="text-small">
+        {worst.typeName}
+        {more > 0 ? (
+          <span className="text-muted">
+            {' '}
+            +{more} more<span className="sr-only"> due or expired</span>
+          </span>
+        ) : null}
+      </span>
     </span>
   );
 }
@@ -294,7 +313,7 @@ export function TextLink({
   return (
     <Link
       href={href}
-      className={`text-primary rounded-xs underline-offset-4 ${ident ? 'font-ident text-ident hover:underline' : 'underline'} ${focusRing}`}
+      className={`text-primary rounded-xs underline-offset-4 ${ident ? 'font-ident text-ident whitespace-nowrap hover:underline' : 'underline'} ${focusRing}`}
     >
       {children}
     </Link>
@@ -316,14 +335,17 @@ export function Ident({
   value,
   kind = 'reference',
   framed = false,
+  size = 'default',
   className = '',
 }: {
   value: string;
   kind?: 'container' | 'registration' | 'fleet' | 'reference';
   framed?: boolean;
+  /** `large` for a detail page's h1 (`ident-lg`). */
+  size?: 'default' | 'large';
   className?: string;
 }) {
-  const base = `font-ident text-ident text-ink ${className}`;
+  const base = `font-ident ${size === 'large' ? 'text-ident-lg' : 'text-ident'} text-ink ${className}`;
   if (kind === 'container') {
     const n = parseContainerNumber(value);
     if (n) {
@@ -373,6 +395,11 @@ export interface Column<T> {
   status?: boolean;
   /** No longer used: every column shows; narrow screens stack rows or scroll sideways. */
   wide?: boolean;
+  /**
+   * In stacked rows below 640 px, the cell takes the record's full width with no label beside it:
+   * for row actions whose controls name themselves ("Change", which opens a form in place).
+   */
+  stackFull?: boolean;
 }
 
 /**
@@ -401,9 +428,12 @@ export function DataTable<T>({
   const cellClass = (i: number, c: Column<T>) =>
     [
       // 36 px rows (44 on touch); a plate's own padding is taken back so it doesn't grow the row.
-      'border-rule h-9 border-b px-2 py-2 align-top transition-[color,background-color,border-color] pointer-coarse:h-11 pointer-coarse:py-3',
+      'border-rule h-9 border-b px-2 py-2 align-top transition-[color,background-color,border-color]',
+      // Touch sizes stop at 640 px where rows stack: Tailwind emits the pointer media query after
+      // the width one, so an ungated pointer-coarse:h-11 would beat max-sm:h-auto on every phone.
+      stack ? 'sm:pointer-coarse:h-11 sm:pointer-coarse:py-3' : 'pointer-coarse:h-11 pointer-coarse:py-3',
       // From 1024 px the header sticks under the shell: keep a focused link or button clear of it.
-      'lg:[&_:is(a,button,input,select,textarea)]:scroll-mt-10',
+      'lg:[&_:is(a,button,input,select,textarea,summary)]:scroll-mt-10',
       '[&_[data-status]]:-my-0.5',
       'group-last:border-b-0 group-hover:bg-hover',
       i < columns.length - 1 ? 'border-r' : '',
@@ -411,12 +441,16 @@ export function DataTable<T>({
       i === 0 ? `ledger-sticky bg-surface ${stack ? 'sm:sticky sm:left-0' : 'sticky left-0'} z-10` : '',
       stack
         ? [
-            'max-sm:border-0 max-sm:p-0 max-sm:group-hover:bg-transparent',
+            'max-sm:h-auto max-sm:border-0 max-sm:p-0 max-sm:group-hover:bg-transparent',
             i === 0 ? (statusSecond ? 'max-sm:col-start-1' : 'max-sm:col-span-2') : '',
             i === 1 && statusSecond ? 'max-sm:col-start-2 max-sm:justify-self-end max-sm:text-right' : '',
             i > 0 && !(i === 1 && statusSecond)
-              ? 'max-sm:col-span-2 max-sm:grid max-sm:grid-cols-subgrid max-sm:text-left'
+              ? c.stackFull
+                ? 'max-sm:col-span-2 max-sm:block max-sm:text-left'
+                : 'max-sm:col-span-2 max-sm:grid max-sm:grid-cols-subgrid max-sm:text-left'
               : '',
+            // Long unbroken names and identifiers wrap inside the record instead of widening it.
+            'max-sm:min-w-0 max-sm:[overflow-wrap:anywhere]',
           ].join(' ')
         : '',
     ].join(' ');
@@ -430,6 +464,7 @@ export function DataTable<T>({
       >
         <table
           {...role('table')}
+          data-stack={stack || undefined}
           className={`font-data text-data w-full border-separate border-spacing-0 text-left ${stack ? 'max-sm:block' : ''}`}
         >
           <caption className="sr-only">{caption}</caption>
@@ -441,9 +476,9 @@ export function DataTable<T>({
                   scope="col"
                   {...role('columnheader')}
                   className={[
-                    'bg-band text-muted text-data-head border-line-strong border-b px-2 py-2 align-bottom',
+                    'bg-band text-muted text-data-head border-b-line-strong border-b px-2 py-2 align-bottom',
                     stack ? 'lg:sticky lg:top-(--app-sticky-top) lg:z-20' : '',
-                    i < columns.length - 1 ? 'border-rule border-r' : '',
+                    i < columns.length - 1 ? 'border-r-rule border-r' : '',
                     c.align === 'end' ? 'text-right' : '',
                     i === 0 ? `ledger-sticky ${stack ? 'sm:sticky sm:left-0' : 'sticky left-0'} z-30` : '',
                   ].join(' ')}
@@ -462,14 +497,16 @@ export function DataTable<T>({
               >
                 {columns.map((c, i) => (
                   <td key={c.header} {...role('cell')} className={cellClass(i, c)}>
-                    {stack && i > 0 && !(i === 1 && statusSecond) ? (
+                    {stack && i > 0 && !(i === 1 && statusSecond) && !c.stackFull ? (
                       // The column's name beside its value in stacked rows; the header already names
                       // the cell for screen readers.
                       <span aria-hidden="true" className="text-muted text-small font-text sm:hidden">
                         {c.header}
                       </span>
                     ) : null}
-                    <span className="min-w-0 break-words">{c.cell(r)}</span>
+                    <span className={`min-w-0 break-words ${stack ? 'max-sm:[overflow-wrap:anywhere]' : ''}`}>
+                      {c.cell(r)}
+                    </span>
                   </td>
                 ))}
               </tr>
@@ -484,6 +521,11 @@ export function DataTable<T>({
     </div>
   );
 }
+
+/* ---------------------------------------------------------------- Disclosure (§9.7) */
+
+// A client component (it keeps its own open state), re-exported so pages import it from here.
+export { Disclosure } from './disclosure';
 
 /* ---------------------------------------------------------------- Details (§9.6) */
 

@@ -3,6 +3,7 @@ import { listAssignableRoles, listMembers, listPendingInvitations } from '@/serv
 import { requireTenant } from '@/server/auth/session';
 import { Forbidden, PageHeader, Panel } from '../../../_components/frame';
 import { formatDateTime } from '../../../_components/format';
+import { StatusMark } from '../../../_components/records';
 import { InviteForm, MemberRow, RevokeInvitationButton } from './member-forms';
 
 export const metadata: Metadata = { title: 'Members · SmartFleet' };
@@ -36,8 +37,8 @@ export default async function MembersPage() {
         </Panel>
       ) : null}
 
-      <Panel title={`People (${members.length})`}>
-        <ul className="divide-line flex flex-col divide-y">
+      <Panel title={`People (${members.length})`} headingId="people-heading">
+        <ul className="divide-rule flex flex-col divide-y">
           {members.map((m) => (
             <MemberRow
               key={m.membershipId}
@@ -61,19 +62,20 @@ export default async function MembersPage() {
         {invitations.length === 0 ? (
           <p className="text-muted">No open invitations.</p>
         ) : (
-          <ul className="divide-line flex flex-col divide-y">
+          <ul className="divide-rule flex flex-col divide-y">
             {invitations.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="flex min-w-0 flex-col">
+                <div className="flex min-w-0 flex-col items-start gap-1">
                   <span className="font-semibold break-all">{i.email}</span>
-                  <span className="text-muted text-sm">
-                    {i.roleName}. Invited by {i.invitedByName ?? 'a former member'}.{' '}
-                    {i.expired ? (
-                      <strong className="text-red-700 dark:text-red-300">Expired</strong>
-                    ) : (
-                      <>Link works until {formatDateTime(i.expiresAt, tz)}.</>
-                    )}
+                  <span className="text-muted text-small">
+                    {i.roleName}. Invited by {i.invitedByName ?? 'a former member'}.
+                    {i.expired ? null : <> Link works until {formatDateTime(i.expiresAt, tz)}.</>}
                   </span>
+                  {i.expired ? (
+                    <StatusMark kind="marked-critical" icon="octagon-x">
+                      Expired
+                    </StatusMark>
+                  ) : null}
                 </div>
                 {canInvite ? <RevokeInvitationButton invitationId={i.id} expired={i.expired} /> : null}
               </li>

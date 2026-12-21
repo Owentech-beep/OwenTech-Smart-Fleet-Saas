@@ -453,7 +453,7 @@ No glows, no glass and no corrugated or metal textures.
 Breakpoints are Tailwind's defaults (`sm` 640, `md` 768, `lg` 1024, `xl` 1280). The full top-bar navigation appears at `lg`; below it, the Menu sheet.
 
 **List and detail split (B's composition; not in D1).** B keeps the list visible beside an open record. This needs a shared layout per section and a second list query on every detail page. So:
-- **D1** ships detail as its own page: breadcrumb, then "Back to vehicles", which keeps the list's filters. The list passes a `from` value; the detail page accepts it only if it is a known list path plus a query string, and otherwise links to the plain list (no open redirect).
+- **D1** ships detail as its own page: breadcrumb, then "Back to vehicles", which keeps the list's filters. The list passes a `from` value; the detail page accepts it only if it is a known list path plus a query string, and otherwise links to the plain list (no open redirect). The drivers list leaves its search out of `from`, keeping only the Active/Inactive filter: a driver search is usually a name, which shouldn't spread into more URLs, history and logs (security review, 21 Dec 2026).
 - **From M3,** the split is built for Trips and Dispatch, where moving between records is the job. It works from 1280 px: a 480 px compact ledger (identifier, status and one column, never a driver's phone or ID number) on the left and the record on the right. `/trips/[id]` stays a full page that can be linked to directly.
 - The split comes back to Fleet only if use shows the need.
 

@@ -16,16 +16,21 @@ export default async function NewDriverPage() {
     subcontractorOptions(ctx),
   ]);
   return (
-    <>
+    <div className="max-w-form flex w-full flex-col gap-5">
       <PageHeader
         title="Add a driver"
         intro="Only what you need to run the work. Drivers don’t need a login yet."
+        breadcrumb={[
+          { label: 'Directory' },
+          { label: 'Drivers', href: '/drivers' },
+          { label: 'Add a driver' },
+        ]}
       >
         <TextLink href="/drivers">Back to drivers</TextLink>
       </PageHeader>
       <Panel>
         <DriverForm depots={depots} subcontractors={subcontractors} />
       </Panel>
-    </>
+    </div>
   );
 }

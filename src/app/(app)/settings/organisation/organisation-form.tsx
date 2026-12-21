@@ -2,6 +2,7 @@
 import { useActionState } from 'react';
 import { updateOrganisationAction } from '../../../_actions/organisation';
 import { Field, Message, Select, SubmitButton } from '../../../_components/form';
+import { Icon } from '../../../_components/icons';
 
 export function OrganisationForm({
   name,
@@ -16,8 +17,8 @@ export function OrganisationForm({
 }) {
   const [state, action] = useActionState(updateOrganisationAction, {});
   return (
-    <form action={action} className="flex max-w-lg flex-col gap-4">
-      <fieldset disabled={!canEdit} className="flex flex-col gap-4">
+    <form action={action} className="flex max-w-form flex-col items-start gap-4">
+      <fieldset disabled={!canEdit} className="flex w-full flex-col gap-4">
         <Field
           label="Company name"
           name="name"
@@ -33,7 +34,7 @@ export function OrganisationForm({
             </option>
           ))}
         </Select>
-        <p className="text-muted text-sm">
+        <p className="text-muted text-small">
           Times in SmartFleet are shown in this zone. They&apos;re stored in UTC.
         </p>
       </fieldset>
@@ -41,7 +42,10 @@ export function OrganisationForm({
       {canEdit ? (
         <SubmitButton pending="Saving…">Save</SubmitButton>
       ) : (
-        <p className="text-muted text-sm">Only an Owner or Admin can change these.</p>
+        <p className="text-muted text-small flex items-center gap-1.5">
+          <Icon name="lock" className="size-4 shrink-0" />
+          Only an Owner or Admin can change these.
+        </p>
       )}
     </form>
   );

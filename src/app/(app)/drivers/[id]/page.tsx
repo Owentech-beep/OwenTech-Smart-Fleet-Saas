@@ -1,18 +1,37 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import { getDriver, listDriverStatusEvents, locationOptions, subcontractorOptions } from '@/server/data';
 import { archiveDriverAction } from '../../../_actions/master';
 import { requireTenant } from '@/server/auth/session';
+import { safeListReturn } from '@/server/auth/safe-next';
 import { EMPLOYMENT_LABELS } from '@/domain/master-data';
 import { formatPhone } from '@/domain/identifiers';
 import { Forbidden, PageHeader, Panel } from '../../../_components/frame';
 import { formatDate } from '../../../_components/format';
-import { ArchivedNotice, Badge, Details, SampleBanner, TextLink } from '../../../_components/records';
+import {
+  ArchivedNotice,
+  Details,
+  Disclosure,
+  Ident,
+  RecordStatus,
+  SampleBanner,
+  TextLink,
+} from '../../../_components/records';
 import { ArchiveForm, DriverForm } from '../../_master/forms';
-import { DocumentsPanel, StatusHistory, found, newKey } from '../../_master/parts';
+import { DocumentsPanel, StatusHistory, found, newKey, type SearchParams } from '../../_master/parts';
 
 export const metadata: Metadata = { title: 'Driver · SmartFleet' };
 
-export default async function DriverPage({ params }: { params: Promise<{ id: string }> }) {
+const INACTIVE_WARNING =
+  'An inactive driver is hidden from lists and can’t be given work. Their history and documents are kept, and you can restore them.';
+
+export default async function DriverPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: SearchParams;
+}) {
   const { id } = await params;
   const { ctx, state } = await requireTenant(`/drivers/${id}`);
   const has = (p: string) => state.permissions.includes(p);
@@ -27,14 +46,22 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
     canEdit ? locationOptions(ctx, ['depot']) : Promise.resolve([]),
     canEdit ? subcontractorOptions(ctx) : Promise.resolve([]),
   ]);
+  // The list's own path and filters, or the plain list: never anywhere else (blueprint §7).
+  const back = safeListReturn((await searchParams).from, '/drivers');
   return (
-    <>
-      <PageHeader title={d.fullName} intro={`Driver code ${d.driverCode}`}>
-        <TextLink href="/drivers">All drivers</TextLink>
+    <div className="max-w-page flex w-full flex-col gap-5 min-[90rem]:gap-6">
+      <PageHeader
+        title={d.fullName}
+        breadcrumb={[{ label: 'Directory' }, { label: 'Drivers', href: back }, { label: d.fullName }]}
+        status={<RecordStatus archived={archived} archivedLabel="Inactive" />}
+        intro={
+          <>
+            Driver code <Ident value={d.driverCode} kind="reference" />
+          </>
+        }
+      >
+        <TextLink href={back}>Back to drivers</TextLink>
       </PageHeader>
-      <div className="flex flex-wrap gap-2">
-        {archived ? <Badge tone="muted">Inactive</Badge> : <Badge tone="ok">Active</Badge>}
-      </div>
       <SampleBanner show={d.isSample} />
       {archived ? (
         <ArchivedNotice what="driver" at={formatDate(d.archivedAt!, tz)} reason={d.archiveReason} />
@@ -52,7 +79,7 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
         <Details
           items={[
             ['Full name', d.fullName],
-            ['Driver code', d.driverCode],
+            ['Driver code', <Ident key="c" value={d.driverCode} kind="reference" />],
             [
               'Employment',
               d.employment === 'subcontractor'
@@ -61,48 +88,58 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
             ],
             ['Home depot', d.homeDepotName],
             ...(d.access !== 'basic'
-              ? ([['Mobile', d.phone ? formatPhone(d.phone) : null]] as [string, React.ReactNode][])
+              ? ([['Mobile', d.phone ? formatPhone(d.phone) : null]] as [string, ReactNode][])
               : []),
             ...(d.access === 'full'
               ? ([
                   ['Email', d.email],
-                  [
-                    'Notes',
-                    d.notes ? <span className="font-normal whitespace-pre-line">{d.notes}</span> : null,
-                  ],
-                ] as [string, React.ReactNode][])
+                  ['Notes', d.notes ? <span className="whitespace-pre-line">{d.notes}</span> : null],
+                ] as [string, ReactNode][])
               : []),
           ]}
         />
-        {canEdit && !archived ? (
-          <details className="border-line rounded-xl border p-3">
-            <summary className="cursor-pointer font-semibold">Edit details</summary>
-            <div className="mt-3">
-              <DriverForm
-                values={{ ...d, phone: d.phone ? formatPhone(d.phone) : null }}
-                depots={depots}
-                subcontractors={subcontractors}
-              />
-            </div>
-          </details>
+        {!archived && (canEdit || canArchive) ? (
+          <div>
+            {canEdit ? (
+              <Disclosure title="Edit details">
+                <DriverForm
+                  values={{ ...d, phone: d.phone ? formatPhone(d.phone) : null }}
+                  depots={depots}
+                  subcontractors={subcontractors}
+                />
+              </Disclosure>
+            ) : null}
+            {canArchive ? (
+              <Disclosure title="Mark inactive">
+                <ArchiveForm
+                  action={archiveDriverAction}
+                  id={d.id}
+                  isArchived={false}
+                  what="driver"
+                  idempotencyKey={newKey()}
+                  warning={INACTIVE_WARNING}
+                />
+              </Disclosure>
+            ) : null}
+          </div>
         ) : null}
       </Panel>
       {d.access !== 'basic' ? (
         <DocumentsPanel ctx={ctx} subject="driver" subjectId={d.id} canManage={canEdit} archived={archived} />
       ) : null}
       <StatusHistory events={events} timeZone={tz} />
-      {canArchive ? (
-        <Panel title={archived ? 'Restore' : 'Mark inactive'}>
+      {canArchive && archived ? (
+        <Panel title="Restore">
           <ArchiveForm
             action={archiveDriverAction}
             id={d.id}
-            isArchived={archived}
+            isArchived
             what="driver"
             idempotencyKey={newKey()}
-            warning="An inactive driver is hidden from lists and can’t be given work. Their history and documents are kept, and you can restore them."
+            warning={INACTIVE_WARNING}
           />
         </Panel>
       ) : null}
-    </>
+    </div>
   );
 }

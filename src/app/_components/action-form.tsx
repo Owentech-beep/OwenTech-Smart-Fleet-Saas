@@ -8,6 +8,7 @@ import {
   useEffect,
   useId,
   useRef,
+  type ChangeEvent,
   type MouseEvent,
   type ReactNode,
 } from 'react';
@@ -18,6 +19,7 @@ import {
   checkClass,
   controlHeight,
   errorTextClass,
+  focusRing,
   hintClass,
   inputClass,
   labelClass,
@@ -29,7 +31,7 @@ import {
 type Action = (prev: ActionState, fd: FormData) => Promise<ActionState>;
 
 /** The action's last answer, and a prefix that makes field ids unique to this form. */
-const FormState = createContext<ActionState & { formId?: string }>({});
+const FormState = createContext<ActionState & { formId?: string; serial?: number }>({});
 
 /** A field's id: stable per form and name, so the error summary can link to it. */
 function fieldId(formId: string | undefined, name: string, fallback: string): string {
@@ -59,7 +61,14 @@ export function ActionForm({
   children?: ReactNode;
   footer?: ReactNode;
 }) {
-  const [state, formAction] = useActionState(action, {});
+  // `serial` counts the action's answers, so fields can remount after each one (see SelectField).
+  const [state, formAction] = useActionState<ActionState & { serial?: number }, FormData>(
+    async (prev, fd) => ({
+      ...(await action(prev, fd)),
+      serial: (prev.serial ?? 0) + 1,
+    }),
+    {},
+  );
   const formId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -78,6 +87,8 @@ export function ActionForm({
     const el = document.getElementById(id);
     if (!el) return;
     e.preventDefault();
+    // A field inside a closed disclosure (e.g. "Map position") can't take focus: open it first.
+    for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null) d.open = true;
     el.focus();
   };
 
@@ -102,7 +113,11 @@ export function ActionForm({
                 const id = fieldId(formId, name, name);
                 return (
                   <li key={name}>
-                    <a href={`#${id}`} onClick={(e) => goTo(e, id)} className="underline underline-offset-4">
+                    <a
+                      href={`#${id}`}
+                      onClick={(e) => goTo(e, id)}
+                      className={`rounded-xs underline underline-offset-4 ${focusRing}`}
+                    >
                       {message}
                     </a>
                   </li>
@@ -285,6 +300,8 @@ export function SelectField({
   blank,
   required,
   optional,
+  value: controlled,
+  onValueChange,
 }: {
   name: string;
   label: string;
@@ -295,10 +312,28 @@ export function SelectField({
   blank?: string;
   required?: boolean;
   optional?: boolean;
+  /**
+   * For a select that shows or hides other fields: the parent holds the value. It keeps what was
+   * chosen after a failed submit, because the parent's state outlives the action's answer.
+   */
+  value?: string;
+  onValueChange?: (value: string) => void;
 }) {
   const auto = useId();
   const { value, error, formId } = useField(name, defaultValue);
+  const { serial } = useContext(FormState);
   const id = fieldId(formId, name, auto);
+  // Never a controlled select: React resets the form after each action, which would leave a
+  // controlled select showing one choice and submitting another. With a parent value, the select
+  // reports changes and remounts after every answer showing the parent's value (kept on a failed
+  // submit); otherwise it remounts when the action echoes a different value back.
+  const binding =
+    controlled !== undefined
+      ? {
+          defaultValue: controlled,
+          onChange: (e: ChangeEvent<HTMLSelectElement>) => onValueChange?.(e.target.value),
+        }
+      : { defaultValue: value };
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id}>
@@ -307,8 +342,8 @@ export function SelectField({
       <SelectControl
         id={id}
         name={name}
-        defaultValue={value}
-        key={value}
+        key={controlled !== undefined ? `answer-${serial ?? 0}` : value}
+        {...binding}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
       >

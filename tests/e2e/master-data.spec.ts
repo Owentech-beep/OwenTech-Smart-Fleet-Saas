@@ -76,6 +76,12 @@ test('fleet manager sets up the fleet; finance sees drivers without personal det
   await openSection(fm, 'Directory', 'Locations');
   await expect(fm.getByText('No places yet. Add your depot first.')).toBeVisible();
   await fm.getByRole('link', { name: 'Add place' }).click();
+  // A select that shows or hides other fields keeps the choice after a failed save: React resets
+  // the form after an action, and the select must still show (and submit) what was chosen.
+  await fm.getByLabel('Type of place').selectOption({ label: 'Weighbridge' });
+  await fm.getByRole('button', { name: 'Add place' }).click();
+  await expect(fm.getByLabel('Name')).toHaveAttribute('aria-invalid', 'true');
+  await expect(fm.getByLabel('Type of place')).toHaveValue('weighbridge');
   await fm.getByLabel('Type of place').selectOption({ label: 'Depot' });
   await fm.getByLabel('Name').fill('Bluff depot');
   await fm.getByLabel('Town or city').fill('Durban');

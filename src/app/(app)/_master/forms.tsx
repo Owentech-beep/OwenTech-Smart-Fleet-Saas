@@ -1,6 +1,7 @@
 'use client';
-// Forms for master data (M2). Each submits every field it shows; the data layer validates.
-import { useState } from 'react';
+// Forms for master data (M2), on the shared field components (blueprint §9.1 to §9.3, §9.7). Each
+// submits every field it shows; the data layer validates.
+import { useId, useState, type ReactNode } from 'react';
 import {
   AVAILABILITY_LABELS,
   CONTAINER_FIT_LABELS,
@@ -43,6 +44,11 @@ import {
   TextField,
   type Choice,
 } from '../../_components/action-form';
+import { Icon } from '../../_components/icons';
+import { useReturnFocusOnRemoval } from '../../_components/hooks';
+import { Disclosure } from '../../_components/records';
+import { DOCUMENTS_HEADING_ID } from './ids';
+import { buttonClass, hintClass, inputClass, labelClass } from '../../_components/styles';
 
 const choices = (labels: Record<string, string>): Choice[] =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -62,6 +68,11 @@ const str = (v: Values[string]) => (v === null || v === undefined ? '' : String(
 
 function Hidden({ name, value }: { name: string; value: string }) {
   return <input type="hidden" name={name} value={value} />;
+}
+
+/** A short explanation inside a form, in the hint style. */
+function Note({ children }: { children: ReactNode }) {
+  return <p className={`${hintClass} max-w-read`}>{children}</p>;
 }
 
 // ---- Archive / restore (shared) -----------------------------------------------------------------
@@ -88,7 +99,7 @@ export function ArchiveForm({
       action={action}
       submit={isArchived ? `Restore ${what}` : `Archive ${what}`}
       pending={isArchived ? 'Restoring…' : 'Archiving…'}
-      tone={isArchived ? 'quiet' : 'danger'}
+      variant={isArchived ? 'secondary' : 'danger'}
     >
       <Hidden name="id" value={id} />
       <Hidden name="archived" value={isArchived ? 'false' : 'true'} />
@@ -97,14 +108,14 @@ export function ArchiveForm({
         <Hidden key={k} name={k} value={v} />
       ))}
       {isArchived ? (
-        <p className="text-muted text-sm">Restoring puts it back in lists and pickers.</p>
+        <Note>Restoring puts it back in lists and pickers.</Note>
       ) : (
         <>
-          <p className="text-muted text-sm">
+          <Note>
             {warning ??
               `Archiving hides this ${what} from lists and pickers. Nothing is deleted, and you can restore it.`}
-          </p>
-          <TextField name="reason" label="Reason (optional)" maxLength={300} />
+          </Note>
+          <TextField name="reason" label="Reason" optional maxLength={300} />
         </>
       )}
     </ActionForm>
@@ -133,6 +144,7 @@ export function LocationForm({
       action={saveLocationAction}
       submit={values.id ? 'Save changes' : 'Add place'}
       pending="Saving…"
+      errorSummary
     >
       <Hidden name="id" value={str(values.id)} />
       {returnTo ? <Hidden name="returnTo" value={returnTo} /> : null}
@@ -140,21 +152,13 @@ export function LocationForm({
         {fixedKind ? (
           <Hidden name="kind" value={fixedKind} />
         ) : (
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold">Type of place</span>
-            <select
-              name="kind"
-              value={kind}
-              onChange={(e) => setKind(e.target.value)}
-              className="border-line bg-panel rounded-xl border px-3 py-2.5 text-base"
-            >
-              {kinds.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Type of place"
+            name="kind"
+            value={kind}
+            onValueChange={setKind}
+            choices={kinds}
+          />
         )}
         <TextField name="name" label="Name" required defaultValue={str(values.name)} maxLength={120} />
         {kind === 'customer_site' ? (
@@ -193,21 +197,13 @@ export function LocationForm({
           defaultValue={str(values.city)}
           autoComplete="address-level2"
         />
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">Country</span>
-          <select
-            name="country"
-            value={country}
-            onChange={(e) => setCountry(e.target.value)}
-            className="border-line bg-panel rounded-xl border px-3 py-2.5 text-base"
-          >
-            {COUNTRIES.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Country"
+          name="country"
+          value={country}
+          onValueChange={setCountry}
+          choices={COUNTRIES}
+        />
         {country === 'ZA' ? (
           <SelectField
             name="province"
@@ -226,30 +222,25 @@ export function LocationForm({
           maxLength={10}
         />
       </FieldGrid>
-      <details className="border-line rounded-xl border p-3">
-        <summary className="cursor-pointer text-sm font-semibold">Map position (optional)</summary>
-        <p className="text-muted mt-2 text-sm">
-          Only if you know it. SmartFleet never guesses a position from the address.
-        </p>
-        <div className="mt-3">
-          <FieldGrid>
-            <TextField
-              name="latitude"
-              label="Latitude"
-              hint="e.g. -29.871200"
-              defaultValue={str(values.latitude)}
-              inputMode="decimal"
-            />
-            <TextField
-              name="longitude"
-              label="Longitude"
-              hint="e.g. 31.026500"
-              defaultValue={str(values.longitude)}
-              inputMode="decimal"
-            />
-          </FieldGrid>
-        </div>
-      </details>
+      <Disclosure title="Map position (optional)">
+        <Note>Only if you know it. SmartFleet never guesses a position from the address.</Note>
+        <FieldGrid>
+          <TextField
+            name="latitude"
+            label="Latitude"
+            hint="e.g. -29.871200"
+            defaultValue={str(values.latitude)}
+            inputMode="decimal"
+          />
+          <TextField
+            name="longitude"
+            label="Longitude"
+            hint="e.g. 31.026500"
+            defaultValue={str(values.longitude)}
+            inputMode="decimal"
+          />
+        </FieldGrid>
+      </Disclosure>
       <TextArea
         name="notes"
         label="Notes"
@@ -266,7 +257,7 @@ export function StarterTerminalsButton() {
       action={addStarterTerminalsAction}
       submit="Add the South African container terminals"
       pending="Adding…"
-      tone="quiet"
+      variant="secondary"
     />
   );
 }
@@ -308,6 +299,7 @@ export function CustomerForm({ values = {} }: { values?: Values }) {
       action={saveCustomerAction}
       submit={values.id ? 'Save changes' : 'Add customer'}
       pending="Saving…"
+      errorSummary
     >
       <Hidden name="id" value={str(values.id)} />
       <FieldGrid>
@@ -333,6 +325,7 @@ export function SubcontractorForm({ values = {} }: { values?: Values }) {
       action={saveSubcontractorAction}
       submit={values.id ? 'Save changes' : 'Add subcontractor'}
       pending="Saving…"
+      errorSummary
     >
       <Hidden name="id" value={str(values.id)} />
       <FieldGrid>
@@ -362,21 +355,13 @@ function OwnershipFields({ values, subcontractors }: { values: Values; subcontra
   const [ownership, setOwnership] = useState(str(values.ownership) || 'owned');
   return (
     <>
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold">Ownership</span>
-        <select
-          name="ownership"
-          value={ownership}
-          onChange={(e) => setOwnership(e.target.value)}
-          className="border-line bg-panel rounded-xl border px-3 py-2.5 text-base"
-        >
-          {choices(OWNERSHIP_LABELS).map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SelectField
+        label="Ownership"
+        name="ownership"
+        value={ownership}
+        onValueChange={setOwnership}
+        choices={choices(OWNERSHIP_LABELS)}
+      />
       {ownership === 'subcontracted' ? (
         <SelectField
           name="subcontractorId"
@@ -409,6 +394,7 @@ export function AssetForm({
       action={saveAssetAction}
       submit={values.id ? 'Save changes' : kind === 'vehicle' ? 'Add vehicle' : 'Add trailer'}
       pending="Saving…"
+      errorSummary
     >
       <Hidden name="id" value={str(values.id)} />
       <Hidden name="kindOfAsset" value={kind} />
@@ -513,9 +499,9 @@ export function AssetForm({
         )}
       </FieldGrid>
       {kind === 'trailer' ? (
-        <fieldset className="border-line flex flex-col gap-2 rounded-xl border p-3">
-          <legend className="px-1 text-sm font-semibold">Containers it can carry</legend>
-          <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <fieldset className="border-rule flex flex-col gap-1 rounded-sm border px-4 pt-1 pb-3">
+          <legend className={`${labelClass} px-1`}>Containers it can carry</legend>
+          <div className="flex flex-wrap gap-x-6">
             {choices(CONTAINER_FIT_LABELS).map((c) => (
               <CheckboxField
                 key={c.value}
@@ -551,7 +537,12 @@ export function AvailabilityForm({
   idempotencyKey: string;
 }) {
   return (
-    <ActionForm action={setAvailabilityAction} submit="Change availability" pending="Saving…" tone="quiet">
+    <ActionForm
+      action={setAvailabilityAction}
+      submit="Change availability"
+      pending="Saving…"
+      variant="secondary"
+    >
       <Hidden name="id" value={id} />
       <Hidden name="kindOfAsset" value={kind} />
       <Hidden name="idempotencyKey" value={idempotencyKey} />
@@ -579,7 +570,7 @@ export function OdometerForm({
   readings: { id: string; label: string }[];
 }) {
   return (
-    <ActionForm action={addOdometerAction} submit="Save reading" pending="Saving…" tone="quiet">
+    <ActionForm action={addOdometerAction} submit="Save reading" pending="Saving…" variant="secondary">
       <Hidden name="id" value={vehicleId} />
       <Hidden name="idempotencyKey" value={idempotencyKey} />
       <FieldGrid>
@@ -599,7 +590,7 @@ export function OdometerForm({
           hint="The wrong reading is kept in the history, marked as corrected."
         />
       </FieldGrid>
-      <TextField name="note" label="Note (optional)" maxLength={300} />
+      <TextField name="note" label="Note" optional maxLength={300} />
     </ActionForm>
   );
 }
@@ -621,6 +612,7 @@ export function DriverForm({
       action={saveDriverAction}
       submit={values.id ? 'Save changes' : 'Add driver'}
       pending="Saving…"
+      errorSummary
     >
       <Hidden name="id" value={str(values.id)} />
       <FieldGrid>
@@ -655,21 +647,13 @@ export function DriverForm({
           defaultValue={str(values.email)}
           autoComplete="off"
         />
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">Employment</span>
-          <select
-            name="employment"
-            value={employment}
-            onChange={(e) => setEmployment(e.target.value)}
-            className="border-line bg-panel rounded-xl border px-3 py-2.5 text-base"
-          >
-            {choices(EMPLOYMENT_LABELS).map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Employment"
+          name="employment"
+          value={employment}
+          onValueChange={setEmployment}
+          choices={choices(EMPLOYMENT_LABELS)}
+        />
         {employment === 'subcontractor' ? (
           <SelectField
             name="subcontractorId"
@@ -694,9 +678,7 @@ export function DriverForm({
         hint="Only people who can see drivers’ personal details see this."
         defaultValue={str(values.notes)}
       />
-      <p className="text-muted text-sm">
-        SmartFleet doesn’t ask for ID numbers. Record licences and PrDPs as documents after saving.
-      </p>
+      <Note>SmartFleet doesn’t ask for ID numbers. Record licences and PrDPs as documents after saving.</Note>
     </ActionForm>
   );
 }
@@ -745,24 +727,16 @@ export function AddDocumentForm({
   const [typeId, setTypeId] = useState(types[0]?.id ?? '');
   const type = types.find((t) => t.id === typeId);
   return (
-    <ActionForm action={addDocumentAction} submit="Add document" pending="Saving…" tone="quiet">
+    <ActionForm action={addDocumentAction} submit="Add document" pending="Saving…" variant="secondary">
       <Hidden name="subject" value={subject} />
       <Hidden name="subjectId" value={subjectId} />
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold">Document</span>
-        <select
-          name="documentTypeId"
-          value={typeId}
-          onChange={(e) => setTypeId(e.target.value)}
-          className="border-line bg-panel rounded-xl border px-3 py-2.5 text-base"
-        >
-          {types.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SelectField
+        label="Document"
+        name="documentTypeId"
+        value={typeId}
+        onValueChange={setTypeId}
+        choices={types.map((t) => ({ value: t.id, label: t.name }))}
+      />
       <DocumentFields showNumber={type?.hasNumber ?? true} />
       <TextArea name="notes" label="Notes" rows={2} />
     </ActionForm>
@@ -774,6 +748,7 @@ export function DocumentActions({
   subject,
   subjectId,
   uploads,
+  typeName,
 }: {
   doc: {
     id: string;
@@ -789,7 +764,12 @@ export function DocumentActions({
   subjectId: string;
   /** False when this server has no file storage (production, until a bucket is approved). */
   uploads: boolean;
+  /** The document's name, so each row's "Change" control has its own accessible name. */
+  typeName?: string;
 }) {
+  const fileId = useId();
+  // Renewing or archiving takes this row away: keep keyboard users in the panel.
+  const keepFocus = useReturnFocusOnRemoval(DOCUMENTS_HEADING_ID);
   const hidden = (
     <>
       <Hidden name="id" value={doc.id} />
@@ -798,70 +778,89 @@ export function DocumentActions({
     </>
   );
   return (
-    <div className="flex flex-col gap-2">
-      {uploads ? (
-        <details>
-          <summary className="text-accent-ink cursor-pointer text-sm font-semibold">
-            {doc.hasFile ? 'Replace the scan' : 'Attach a scan'}
-          </summary>
-          <div className="mt-2">
-            <ActionForm action={attachDocumentFileAction} submit="Upload" pending="Uploading…" tone="quiet">
+    // One compact control per table row (the row stays 36 px, §9.5); the actions open under it as
+    // disclosures (§9.7), each with its form in place.
+    <details className="group/actions" {...keepFocus}>
+      {/* The negative margins take back the cell's padding, so the control doesn't grow the row. */}
+      <summary
+        className={`${buttonClass('quiet')} -mx-2 list-none sm:pointer-fine:-my-2 sm:pointer-coarse:-my-3 [&::-webkit-details-marker]:hidden`}
+      >
+        <Icon
+          name="chevron-down"
+          className="size-4 shrink-0 transition-transform group-open/actions:rotate-180 motion-reduce:transition-none"
+        />
+        Change
+        {typeName ? <span className="sr-only"> {typeName}</span> : null}
+      </summary>
+      <div className="flex flex-col pt-2 sm:min-w-64 sm:pt-4">
+        {uploads ? (
+          <Disclosure title={doc.hasFile ? 'Replace the scan' : 'Attach a scan'}>
+            <ActionForm
+              action={attachDocumentFileAction}
+              submit="Upload"
+              pending="Uploading…"
+              variant="secondary"
+            >
               {hidden}
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold">PDF, JPEG or PNG, up to 10 MB</span>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={fileId} className={labelClass}>
+                  Scan
+                </label>
                 <input
+                  id={fileId}
                   type="file"
                   name="file"
                   accept="application/pdf,image/jpeg,image/png"
-                  className="border-line bg-panel rounded-xl border px-3 py-2 text-sm"
+                  aria-describedby={`${fileId}-hint`}
+                  className={`${inputClass} py-1.5`}
                 />
-              </label>
-              <FieldError name="file" />
-              <p className="text-muted text-sm">
-                Location and camera details are removed from photos before they’re saved.
-              </p>
+                <span id={`${fileId}-hint`} className={hintClass}>
+                  PDF, JPEG or PNG, up to 10 MB. Location and camera details are removed from photos before
+                  they’re saved.
+                </span>
+                <FieldError name="file" />
+              </div>
             </ActionForm>
-          </div>
-        </details>
-      ) : null}
-      <details>
-        <summary className="text-accent-ink cursor-pointer text-sm font-semibold">Renew</summary>
-        <div className="mt-2">
-          <ActionForm action={renewDocumentAction} submit="Record renewal" pending="Saving…" tone="quiet">
+          </Disclosure>
+        ) : null}
+        <Disclosure title="Renew">
+          <ActionForm
+            action={renewDocumentAction}
+            submit="Record renewal"
+            pending="Saving…"
+            variant="secondary"
+          >
             {hidden}
             <DocumentFields showNumber={doc.hasNumber} values={{ number: doc.number ?? '' }} />
           </ActionForm>
-        </div>
-      </details>
-      <details>
-        <summary className="text-accent-ink cursor-pointer text-sm font-semibold">Correct a mistake</summary>
-        <div className="mt-2">
-          <ActionForm action={updateDocumentAction} submit="Save correction" pending="Saving…" tone="quiet">
+        </Disclosure>
+        <Disclosure title="Correct a mistake">
+          <ActionForm
+            action={updateDocumentAction}
+            submit="Save correction"
+            pending="Saving…"
+            variant="secondary"
+          >
             {hidden}
             <Hidden name="documentTypeId" value={doc.documentTypeId} />
             <DocumentFields showNumber={doc.hasNumber} values={doc} />
             <TextArea name="notes" label="Notes" rows={2} defaultValue={doc.notes ?? ''} />
           </ActionForm>
-        </div>
-      </details>
-      <details>
-        <summary className="text-accent-ink cursor-pointer text-sm font-semibold">
-          Archive (recorded in error)
-        </summary>
-        <div className="mt-2">
+        </Disclosure>
+        <Disclosure title="Archive (recorded in error)">
           <ActionForm
             action={archiveDocumentAction}
             submit="Archive document"
             pending="Archiving…"
-            tone="danger"
+            variant="danger"
           >
             {hidden}
             <Hidden name="archived" value="true" />
-            <TextField name="reason" label="Reason (optional)" maxLength={300} />
+            <TextField name="reason" label="Reason" optional maxLength={300} />
           </ActionForm>
-        </div>
-      </details>
-    </div>
+        </Disclosure>
+      </div>
+    </details>
   );
 }
 
@@ -871,7 +870,7 @@ export function DocumentTypeForm({ values = {} }: { values?: Values }) {
       action={saveDocumentTypeAction}
       submit={values.id ? 'Save' : 'Add document type'}
       pending="Saving…"
-      tone="quiet"
+      variant="secondary"
     >
       <Hidden name="id" value={str(values.id)} />
       <FieldGrid>
@@ -911,7 +910,7 @@ export function DocumentTypeArchiveForm({ id, isArchived }: { id: string; isArch
       action={archiveDocumentTypeAction}
       submit={isArchived ? 'Restore' : 'Archive'}
       pending="Saving…"
-      tone="quiet"
+      variant={isArchived ? 'secondary' : 'danger'}
     >
       <Hidden name="id" value={id} />
       <Hidden name="archived" value={isArchived ? 'false' : 'true'} />
@@ -925,7 +924,7 @@ export function ExpiryWindowForm({ days }: { days: number }) {
       action={expiryWarningDaysAction}
       submit="Save"
       pending="Saving…"
-      tone="quiet"
+      variant="secondary"
       className="flex flex-wrap items-end gap-3"
     >
       <TextField

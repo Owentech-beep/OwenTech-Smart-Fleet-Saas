@@ -95,4 +95,4 @@ Where the reviews disagreed with the PRD or with each other, I decided as follow
 3. Done: M0 foundations ([plan](features/M0-foundations.md)), CI green on GitHub.
 4. Done: M1 tenancy, auth, roles and audit ([plan](features/M1-tenancy-auth-roles-audit.md), [ADR 0005](../adr/0005-authentication-and-sessions.md)).
 5. Built, awaiting Owen's review: M2 master data ([plan and outcome](features/M2-master-data.md), approved and built 20 Dec 2026).
-6. In progress: D1 design foundations before M3 (blueprint approved 20 Dec 2026; next, the shell and the M0 to M2 screens on the new system), with the UI/UX team ([06-ui-team.md](06-ui-team.md)). The marketing website and the WebGPU sign-in story come after M12 unless Owen promotes them.
+6. Built: D1 design foundations before M3 (blueprint approved 20 Dec 2026; the shell, auth screens and the M0 to M2 screens built on it in slices 1 to 3, 20 to 21 Dec 2026; waiting for Owen's review), with the UI/UX team ([06-ui-team.md](06-ui-team.md)). The marketing website and the WebGPU sign-in story come after M12 unless Owen promotes them.

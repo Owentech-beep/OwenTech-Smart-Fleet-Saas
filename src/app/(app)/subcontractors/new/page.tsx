@@ -11,13 +11,20 @@ export default async function NewSubcontractorPage() {
   if (!state.permissions.includes('subcontractors.manage'))
     return <Forbidden permission="subcontractors.manage" what="adding subcontractors" />;
   return (
-    <>
-      <PageHeader title="Add a subcontractor">
+    <div className="max-w-form flex w-full flex-col gap-5">
+      <PageHeader
+        title="Add a subcontractor"
+        breadcrumb={[
+          { label: 'Directory' },
+          { label: 'Subcontractors', href: '/subcontractors' },
+          { label: 'Add a subcontractor' },
+        ]}
+      >
         <TextLink href="/subcontractors">Back to subcontractors</TextLink>
       </PageHeader>
       <Panel>
         <SubcontractorForm />
       </Panel>
-    </>
+    </div>
   );
 }

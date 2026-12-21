@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { listLocations } from '@/server/data';
 import { requireTenant } from '@/server/auth/session';
+import { listReturnPath } from '@/server/auth/safe-next';
 import {
   LOCATION_KINDS,
   LOCATION_KIND_LABELS,
@@ -11,14 +12,16 @@ import {
 import { Forbidden, PageHeader, Panel } from '../../_components/frame';
 import {
   ARCHIVE_FILTER_CHOICES,
-  Badge,
   ButtonLink,
   DataTable,
   EmptyState,
   FilterBar,
   FilterField,
   FilterSelect,
+  NoResults,
+  RecordStatus,
   SampleBanner,
+  SampleMark,
   TextLink,
   archiveFilter,
 } from '../../_components/records';
@@ -27,22 +30,37 @@ import { param, type SearchParams } from '../_master/parts';
 
 export const metadata: Metadata = { title: 'Locations · SmartFleet' };
 
+/** listLocations returns at most this many rows; a count at the cap isn't a true total. */
+const LIST_LIMIT = 500;
+const dash = <span className="text-muted">—</span>;
+
 export default async function LocationsPage({ searchParams }: { searchParams: SearchParams }) {
   const { ctx, state } = await requireTenant('/locations');
   const has = (p: string) => state.permissions.includes(p);
   if (!has('locations.view')) return <Forbidden permission="locations.view" what="locations" />;
   const sp = await searchParams;
   const q = param(sp, 'q');
-  const kind = param(sp, 'kind');
+  const kindParam = param(sp, 'kind');
+  const kind = (LOCATION_KINDS as readonly string[]).includes(kindParam ?? '')
+    ? (kindParam as LocationKind)
+    : undefined;
   const archived = archiveFilter(param(sp, 'archived'));
-  const rows = await listLocations(ctx, {
-    q,
-    archived,
-    kinds: (LOCATION_KINDS as readonly string[]).includes(kind ?? '') ? [kind as LocationKind] : undefined,
-  });
+  const narrowed = Boolean(q || kind);
+  const filtered = narrowed || archived !== 'active';
+  const [rows, all] = await Promise.all([
+    listLocations(ctx, { q, archived, kinds: kind ? [kind] : undefined }),
+    // For "Showing 3 of 14 places": the same records without search or type, read only while narrowed.
+    narrowed ? listLocations(ctx, { archived }) : null,
+  ]);
+  const total = (all ?? rows).length;
   const canManage = has('locations.manage');
-  const hasTerminals = rows.some((r) => r.kind === 'terminal');
-  const filtered = Boolean(q || kind || archived !== 'active');
+  // Whether the company has terminals at all, so the starter offer doesn't come back once used.
+  const hasTerminals = (all ?? rows).some((r) => r.kind === 'terminal');
+  const from = listReturnPath('/locations', {
+    q,
+    kind,
+    archived: archived === 'active' ? undefined : archived,
+  });
   return (
     <>
       <PageHeader
@@ -55,71 +73,88 @@ export default async function LocationsPage({ searchParams }: { searchParams: Se
       {canManage && !hasTerminals && !filtered ? (
         <Panel
           title="Start with the main container terminals"
-          intro="Durban (Pier 1 and Pier 2), Cape Town, Ngqura, Port Elizabeth and Richards Bay, with their city and province. No map positions are filled in; add them yourself if you want them."
+          intro="Durban (Pier 1 and Pier 2), Cape Town, Ngqura, Port Elizabeth, Richards Bay and City Deep in Johannesburg, with their city and province. No map positions are filled in; add them yourself if you want them."
         >
           <StarterTerminalsButton />
         </Panel>
       ) : null}
-      <Panel>
-        <FilterBar action="/locations">
-          <FilterField label="Search" name="q" defaultValue={q} placeholder="Name, code or town" />
-          <FilterSelect
-            label="Type"
-            name="kind"
-            defaultValue={kind}
-            choices={[
-              { value: '', label: 'Any' },
-              ...LOCATION_KINDS.map((k) => ({ value: k, label: LOCATION_KIND_LABELS[k] })),
-            ]}
-          />
-          <FilterSelect
-            label="Show"
-            name="archived"
-            defaultValue={archived}
-            choices={ARCHIVE_FILTER_CHOICES}
-          />
-        </FilterBar>
-        {rows.length === 0 ? (
-          <EmptyState
-            action={
-              !filtered && canManage ? <ButtonLink href="/locations/new">Add a depot</ButtonLink> : undefined
+      {rows.length === 0 && !filtered ? (
+        <EmptyState
+          action={canManage ? <ButtonLink href="/locations/new">Add a depot</ButtonLink> : undefined}
+        >
+          No places yet. Add your depot first.
+        </EmptyState>
+      ) : (
+        <>
+          <FilterBar
+            action="/locations"
+            search={<FilterField label="Search" name="q" defaultValue={q} placeholder="Name, code or town" />}
+            active={[kind, archived !== 'active'].filter(Boolean).length}
+            filtered={filtered}
+            result={
+              total < LIST_LIMIT
+                ? { shown: rows.length, total, noun: archived === 'archived' ? 'archived places' : 'places' }
+                : undefined
             }
+            clearHref="/locations"
           >
-            {filtered ? 'No places match.' : 'No places yet. Add your depot first.'}
-          </EmptyState>
-        ) : (
-          <DataTable
-            caption="Locations"
-            rows={rows}
-            rowKey={(r) => r.id}
-            columns={[
-              { header: 'Name', cell: (r) => <TextLink href={`/locations/${r.id}`}>{r.name}</TextLink> },
-              { header: 'Type', cell: (r) => LOCATION_KIND_LABELS[r.kind] },
-              {
-                header: 'Where',
-                cell: (r) =>
-                  [
-                    r.city,
-                    r.province
-                      ? PROVINCE_NAMES[r.province as Province]
-                      : r.country !== 'ZA'
-                        ? r.country
-                        : null,
-                  ]
-                    .filter(Boolean)
-                    .join(', ') || '—',
-              },
-              { header: 'Customer', cell: (r) => r.customerName ?? '—', wide: true },
-              {
-                header: 'Status',
-                cell: (r) =>
-                  r.archivedAt ? <Badge tone="muted">Archived</Badge> : <Badge tone="ok">Active</Badge>,
-                wide: true,
-              },
-            ]}
-          />
-        )}
-      </Panel>
+            <FilterSelect
+              label="Type"
+              name="kind"
+              defaultValue={kind}
+              choices={[
+                { value: '', label: 'Any' },
+                ...LOCATION_KINDS.map((k) => ({ value: k, label: LOCATION_KIND_LABELS[k] })),
+              ]}
+            />
+            <FilterSelect
+              label="Show"
+              name="archived"
+              defaultValue={archived}
+              choices={ARCHIVE_FILTER_CHOICES}
+            />
+          </FilterBar>
+          {rows.length === 0 ? (
+            <NoResults clearHref="/locations">No places match these filters.</NoResults>
+          ) : (
+            <DataTable
+              caption="Locations"
+              rows={rows}
+              rowKey={(r) => r.id}
+              columns={[
+                {
+                  header: 'Name',
+                  cell: (r) => (
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <TextLink href={`/locations/${r.id}?from=${encodeURIComponent(from)}`}>
+                        {r.name}
+                      </TextLink>
+                      {r.isSample ? <SampleMark /> : null}
+                    </span>
+                  ),
+                },
+                { header: 'Status', status: true, cell: (r) => <RecordStatus archived={!!r.archivedAt} /> },
+                { header: 'Type', cell: (r) => LOCATION_KIND_LABELS[r.kind] },
+                {
+                  header: 'Where',
+                  cell: (r) =>
+                    [
+                      r.city,
+                      r.province
+                        ? PROVINCE_NAMES[r.province as Province]
+                        : r.country !== 'ZA'
+                          ? r.country
+                          : null,
+                    ]
+                      .filter(Boolean)
+                      .join(', ') || dash,
+                },
+                { header: 'Customer', cell: (r) => r.customerName ?? dash },
+              ]}
+            />
+          )}
+        </>
+      )}
     </>
   );
 }

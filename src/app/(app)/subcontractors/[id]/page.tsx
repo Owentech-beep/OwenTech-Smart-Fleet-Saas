@@ -2,16 +2,31 @@ import type { Metadata } from 'next';
 import { getSubcontractor } from '@/server/data';
 import { archiveSubcontractorAction } from '../../../_actions/master';
 import { requireTenant } from '@/server/auth/session';
+import { safeListReturn } from '@/server/auth/safe-next';
+import { formatInteger } from '@/domain/format';
 import { formatPhone } from '@/domain/identifiers';
 import { Forbidden, PageHeader, Panel } from '../../../_components/frame';
 import { formatDate } from '../../../_components/format';
-import { ArchivedNotice, Badge, Details, SampleBanner, TextLink } from '../../../_components/records';
+import {
+  ArchivedNotice,
+  Details,
+  Disclosure,
+  RecordStatus,
+  SampleBanner,
+  TextLink,
+} from '../../../_components/records';
 import { ArchiveForm, SubcontractorForm } from '../../_master/forms';
-import { found } from '../../_master/parts';
+import { found, type SearchParams } from '../../_master/parts';
 
 export const metadata: Metadata = { title: 'Subcontractor · SmartFleet' };
 
-export default async function SubcontractorPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function SubcontractorPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: SearchParams;
+}) {
   const { id } = await params;
   const { ctx, state } = await requireTenant(`/subcontractors/${id}`);
   const has = (p: string) => state.permissions.includes(p);
@@ -21,14 +36,18 @@ export default async function SubcontractorPage({ params }: { params: Promise<{ 
   const archived = Boolean(c.archivedAt);
   const canManage = has('subcontractors.manage');
   const linked = c.vehicleCount + c.trailerCount + c.driverCount;
+  // The list's own path and filters, or the plain list: never anywhere else (blueprint §7).
+  const back = safeListReturn((await searchParams).from, '/subcontractors');
   return (
-    <>
-      <PageHeader title={c.name} intro={c.companyNumber ? `Company number ${c.companyNumber}` : undefined}>
-        <TextLink href="/subcontractors">All subcontractors</TextLink>
+    <div className="max-w-page flex w-full flex-col gap-5 min-[90rem]:gap-6">
+      <PageHeader
+        title={c.name}
+        breadcrumb={[{ label: 'Directory' }, { label: 'Subcontractors', href: back }, { label: c.name }]}
+        status={<RecordStatus archived={archived} />}
+        intro={c.companyNumber ? `Company number ${c.companyNumber}` : undefined}
+      >
+        <TextLink href={back}>Back to subcontractors</TextLink>
       </PageHeader>
-      <div className="flex flex-wrap gap-2">
-        {archived ? <Badge tone="muted">Archived</Badge> : <Badge tone="ok">Active</Badge>}
-      </div>
       <SampleBanner show={c.isSample} />
       {archived ? (
         <ArchivedNotice
@@ -44,36 +63,38 @@ export default async function SubcontractorPage({ params }: { params: Promise<{ 
             ['Phone', c.phone ? formatPhone(c.phone) : null],
             ['Email', c.email],
             ['VAT number', c.vatNumber],
-            ['Vehicles', c.vehicleCount],
-            ['Trailers', c.trailerCount],
-            ['Drivers', c.driverCount],
-            ['Notes', c.notes ? <span className="font-normal whitespace-pre-line">{c.notes}</span> : null],
+            ['Vehicles', formatInteger(c.vehicleCount)],
+            ['Trailers', formatInteger(c.trailerCount)],
+            ['Drivers', formatInteger(c.driverCount)],
+            ['Notes', c.notes ? <span className="whitespace-pre-line">{c.notes}</span> : null],
           ]}
         />
         {canManage && !archived ? (
-          <details className="border-line rounded-xl border p-3">
-            <summary className="cursor-pointer font-semibold">Edit details</summary>
-            <div className="mt-3">
+          <div>
+            <Disclosure title="Edit details">
               <SubcontractorForm values={{ ...c, phone: c.phone ? formatPhone(c.phone) : null }} />
-            </div>
-          </details>
+            </Disclosure>
+            <Disclosure title="Archive subcontractor">
+              <ArchiveForm
+                action={archiveSubcontractorAction}
+                id={c.id}
+                isArchived={false}
+                what="subcontractor"
+                warning={
+                  linked
+                    ? `Archive or reassign their ${linked} vehicles, trailers and drivers first. Archiving keeps all history.`
+                    : undefined
+                }
+              />
+            </Disclosure>
+          </div>
         ) : null}
       </Panel>
-      {canManage ? (
-        <Panel title={archived ? 'Restore' : 'Archive'}>
-          <ArchiveForm
-            action={archiveSubcontractorAction}
-            id={c.id}
-            isArchived={archived}
-            what="subcontractor"
-            warning={
-              linked
-                ? `Archive or reassign their ${linked} vehicles, trailers and drivers first. Archiving keeps all history.`
-                : undefined
-            }
-          />
+      {canManage && archived ? (
+        <Panel title="Restore">
+          <ArchiveForm action={archiveSubcontractorAction} id={c.id} isArchived what="subcontractor" />
         </Panel>
       ) : null}
-    </>
+    </div>
   );
 }

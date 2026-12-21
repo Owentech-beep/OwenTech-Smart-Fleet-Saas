@@ -102,8 +102,14 @@ export function SubmitButton({
   return (
     <button
       type="submit"
-      disabled={status.pending}
+      // Not `disabled`: disabling the focused button throws focus to the page body, so keyboard and
+      // screen-reader users lose their place and miss the result. A click while pending (Enter in a
+      // field clicks the default button too) is cancelled instead, which still blocks a double submit.
+      aria-disabled={status.pending || undefined}
       aria-busy={status.pending || undefined}
+      onClick={(e) => {
+        if (status.pending) e.preventDefault();
+      }}
       className={`${buttonClass(variant ?? toneToVariant(tone))} ${className}`}
     >
       <span className="grid">
