@@ -46,8 +46,7 @@ export function SignUpForm() {
       />
       <SubmitButton pending="Creating your workspace…">Create workspace</SubmitButton>
       <p className={finePrint}>
-        Next you’ll set up an authenticator app. Owners and Admins need one to protect the company’s
-        data.
+        Next you’ll set up an authenticator app. Owners and Admins need one to protect the company’s data.
       </p>
     </form>
   );

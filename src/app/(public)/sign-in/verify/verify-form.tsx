@@ -15,24 +15,24 @@ export function VerifyForm({ next }: { next: string }) {
   return (
     <>
       <form action={action} className="flex flex-col gap-4">
-      <input type="hidden" name="next" value={next} />
-      <Message error={state.error} />
-      <Field
-        key={recovery ? 'recovery' : 'code'}
-        label={recovery ? 'Recovery code' : 'Code'}
-        name="code"
-        inputMode={recovery ? 'text' : 'numeric'}
-        autoComplete={recovery ? 'off' : 'one-time-code'}
-        autoCapitalize={recovery ? 'characters' : undefined}
-        required
-        autoFocus
-        hint={
-          recovery
-            ? 'One of the codes you saved when you set up the app, like K7QF-2MXD. Each works once.'
-            : 'The 6-digit code your authenticator app shows for SmartFleet.'
-        }
-      />
-      <SubmitButton pending="Checking…">Continue</SubmitButton>
+        <input type="hidden" name="next" value={next} />
+        <Message error={state.error} />
+        <Field
+          key={recovery ? 'recovery' : 'code'}
+          label={recovery ? 'Recovery code' : 'Code'}
+          name="code"
+          inputMode={recovery ? 'text' : 'numeric'}
+          autoComplete={recovery ? 'off' : 'one-time-code'}
+          autoCapitalize={recovery ? 'characters' : undefined}
+          required
+          autoFocus
+          hint={
+            recovery
+              ? 'One of the codes you saved when you set up the app, like K7QF-2MXD. Each works once.'
+              : 'The 6-digit code your authenticator app shows for SmartFleet.'
+          }
+        />
+        <SubmitButton pending="Checking…">Continue</SubmitButton>
       </form>
       {/* The two quiet actions sit together as a pair, under the form. */}
       <div className="-mt-2 flex flex-col">

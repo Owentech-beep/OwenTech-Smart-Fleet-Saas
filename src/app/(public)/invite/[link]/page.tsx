@@ -53,7 +53,10 @@ export default async function InvitePage({ params }: { params: Promise<{ link: s
     };
     const [title, reason] = ended[invitation.status];
     return (
-      <AuthFrame title={title} intro={`${reason} Ask whoever invited you to ${invitation.organisationName} for a new link.`}>
+      <AuthFrame
+        title={title}
+        intro={`${reason} Ask whoever invited you to ${invitation.organisationName} for a new link.`}
+      >
         <Link href="/sign-in" className={standaloneLink}>
           Go to sign-in
         </Link>
@@ -104,7 +107,10 @@ export default async function InvitePage({ params }: { params: Promise<{ link: s
       <AuthFrame title={title} intro={intro}>
         {offer}
         <p className="text-muted">You already have a SmartFleet account. Sign in to accept.</p>
-        <Link href={`/sign-in?next=${encodeURIComponent(here)}`} className={`${buttonClass('primary')} w-full!`}>
+        <Link
+          href={`/sign-in?next=${encodeURIComponent(here)}`}
+          className={`${buttonClass('primary')} w-full!`}
+        >
           Sign in to accept
         </Link>
       </AuthFrame>
