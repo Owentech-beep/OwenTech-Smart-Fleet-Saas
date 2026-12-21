@@ -163,7 +163,7 @@ export async function AssetListPage({ kind, searchParams }: { kind: AssetKind; s
             cell: (r: Row) => {
               const km = odo.get(r.id);
               return km === undefined ? (
-                <StatusMark kind="matte-muted" icon="circle-empty">
+                <StatusMark kind="plain-muted" icon="circle-empty">
                   No reading
                 </StatusMark>
               ) : (
@@ -334,7 +334,7 @@ export async function AssetDetailPage({
   ];
 
   return (
-    <div className="max-w-page flex w-full flex-col gap-5 min-[90rem]:gap-6">
+    <div className="max-w-page flex w-full flex-col gap-4 2xl:gap-5">
       <PageHeader
         ident
         breadcrumb={breadcrumb}
@@ -343,7 +343,7 @@ export async function AssetDetailPage({
           <>
             <AvailabilityBadge value={a.availability} archived={archived} />
             {!archived ? (
-              <StatusMark kind="matte-muted" icon="circle-empty">
+              <StatusMark kind="plain-muted" icon="circle-empty">
                 Activity: No data (trips not yet connected)
               </StatusMark>
             ) : null}
@@ -371,7 +371,7 @@ export async function AssetDetailPage({
       {param(sp, 'saved') === 'check' ? (
         <p
           role="status"
-          className="bg-warning-subtle text-warning-ink text-small flex items-start gap-2 rounded-sm px-3 py-2"
+          className="bg-warning-subtle text-warning-ink text-small flex items-start gap-2 rounded-tile px-3 py-2"
         >
           <Icon name="triangle-alert" className="mt-0.5 size-4 shrink-0" />
           Saved. Check the VIN: it isn’t the usual 17 characters.

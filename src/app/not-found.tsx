@@ -9,7 +9,7 @@ export default function NotFound() {
       title="Not found"
       intro="We couldn't find that page or record. It may not exist, or your role may not include it."
     >
-      <Link href="/" className={`text-primary w-fit rounded-xs underline underline-offset-4 ${focusRing}`}>
+      <Link href="/" className={`text-ink w-fit rounded-xs underline underline-offset-4 ${focusRing}`}>
         Go to the start
       </Link>
     </AuthFrame>

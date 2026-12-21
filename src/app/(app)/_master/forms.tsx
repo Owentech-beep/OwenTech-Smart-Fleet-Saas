@@ -499,7 +499,7 @@ export function AssetForm({
         )}
       </FieldGrid>
       {kind === 'trailer' ? (
-        <fieldset className="border-rule flex flex-col gap-1 rounded-sm border px-4 pt-1 pb-3">
+        <fieldset className="border-rule flex flex-col gap-1 rounded-control border px-4 pt-1 pb-3">
           <legend className={`${labelClass} px-1`}>Containers it can carry</legend>
           <div className="flex flex-wrap gap-x-6">
             {choices(CONTAINER_FIT_LABELS).map((c) => (

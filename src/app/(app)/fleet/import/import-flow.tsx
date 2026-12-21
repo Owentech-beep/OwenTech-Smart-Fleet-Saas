@@ -38,7 +38,7 @@ function RowResult({ row }: { row: PreviewRow }) {
     <ul className="flex flex-col items-start gap-1">
       {row.ok ? (
         <li>
-          <StatusMark kind="matte" icon="check">
+          <StatusMark kind="plain" icon="check">
             Ready
           </StatusMark>
         </li>
@@ -150,7 +150,9 @@ export function ImportFlow({
               {preview.unknownColumns.map((c, i) => (
                 <span key={c}>
                   {i ? ', ' : ''}
-                  <code className="bg-band text-ink font-data text-data rounded-xs px-1.5 py-0.5">{c}</code>
+                  <code className="bg-band text-ink text-body tabular-nums rounded-xs px-1.5 py-0.5">
+                    {c}
+                  </code>
                 </span>
               ))}
               . Check the spelling if you meant to import them.

@@ -1,5 +1,5 @@
-// The office app's navigation as data (blueprint §10.1). One list drives the top bar, the section
-// tabs and the phone sheet, and `canSee` is the same check a page guard can use, so the navigation
+// The office app's navigation as data (blueprint §10.1). One list drives the icon rail, the section
+// row in the page header and the phone sheet, and `canSee` is the same check a page guard can use, so the navigation
 // and the 403 pages can't drift apart. An item is added when its route ships: no milestone flags.
 //
 // Hiding a link is not access control. Every page still checks its own permission on the server.
@@ -30,11 +30,12 @@ export interface NavItem {
   visibleWhen?: (data: NavData) => boolean;
 }
 
-export const NAV_GROUPS: readonly { key: NavGroupKey; label: string }[] = [
-  { key: 'dashboard', label: 'Dashboard' },
-  { key: 'fleet', label: 'Fleet' },
-  { key: 'directory', label: 'Directory' },
-  { key: 'settings', label: 'Settings' },
+/** The groups in rail order, each with its rail icon (§10.2). Settings sits at the rail's foot. */
+export const NAV_GROUPS: readonly { key: NavGroupKey; label: string; icon: IconName }[] = [
+  { key: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+  { key: 'fleet', label: 'Fleet', icon: 'truck' },
+  { key: 'directory', label: 'Directory', icon: 'directory' },
+  { key: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -172,6 +173,7 @@ export interface NavLinkView {
 export interface NavGroupView {
   key: NavGroupKey;
   label: string;
+  icon: IconName;
   items: NavLinkView[];
 }
 
@@ -183,6 +185,7 @@ export function visibleNav(permissions: readonly string[], data: NavData = {}): 
   return NAV_GROUPS.map((g) => ({
     key: g.key,
     label: g.label,
+    icon: g.icon,
     items: NAV_ITEMS.filter((i) => i.group === g.key && canSee(i, permissions, data)).map((i) => ({
       href: i.href,
       label: i.label,
@@ -202,3 +205,10 @@ export function isCurrent(link: Pick<NavLinkView, 'match'>, pathname: string): b
 export function currentGroup(groups: readonly NavGroupView[], pathname: string): NavGroupView | undefined {
   return groups.find((g) => g.items.some((i) => isCurrent(i, pathname)));
 }
+
+/**
+ * The cookie that keeps the viewer's choice for the expanded rail (§10.2, §13.2): "closed" keeps it
+ * collapsed from 1600 px, where it is otherwise pinned open. Read by the server layout, so the rail
+ * renders in the right state and never flickers. Holds no personal data.
+ */
+export const RAIL_COOKIE = 'sf_rail';

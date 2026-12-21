@@ -34,14 +34,14 @@ export default async function AccountPage() {
       <Panel title="Authenticator app">
         {state.mfaEnabled ? (
           <div className="flex flex-col items-start gap-2">
-            <StatusMark kind="matte" icon="circle-check">
+            <StatusMark kind="plain" icon="circle-check">
               On
             </StatusMark>
             <p className="text-muted">You&apos;ll be asked for a code each time you sign in.</p>
           </div>
         ) : (
           <div className="flex flex-col items-start gap-2">
-            <StatusMark kind="matte-muted" icon="circle-dash">
+            <StatusMark kind="plain-muted" icon="circle-dash">
               Off
             </StatusMark>
             <p className="text-muted">

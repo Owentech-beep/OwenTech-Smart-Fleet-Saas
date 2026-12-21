@@ -12,13 +12,18 @@ const dispatcherEmail = `dispatcher-${id}@example.test`;
 const code = (secret: string) => hotp(base32Decode(secret), totpStep(Date.now()));
 
 /**
- * Follows a section link from the top bar: opens the group's panel (a native <details>), then
- * clicks the link inside it. Links in a closed panel aren't visible, so they can't be clicked.
+ * Follows a section link the way a person does from 1024 px (blueprint §10.2, §10.3): the group in
+ * the icon rail opens its first section, then the section row in the page header opens the section.
  */
 async function openSection(page: Page, group: string, section: string) {
-  const nav = page.getByRole('navigation', { name: 'Main' });
-  await nav.locator('summary', { hasText: group }).click();
-  await nav.getByRole('link', { name: section, exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: group, exact: true })
+    .click();
+  await page
+    .getByRole('navigation', { name: `${group} sections` })
+    .getByRole('link', { name: section, exact: true })
+    .click();
 }
 
 test('owner onboarding, invitation and role-based access', async ({ page, browser }) => {
@@ -77,7 +82,7 @@ test('owner onboarding, invitation and role-based access', async ({ page, browse
   await d.getByLabel('Choose a password').fill(PASSWORD);
   await d.getByRole('button', { name: 'Join' }).click();
   await expect(d.getByRole('heading', { name: 'Welcome, Sipho' })).toBeVisible();
-  // No Members link anywhere in the shell, including closed panels and the phone sheet.
+  // No Members link anywhere in the shell, including the closed rail and the phone sheet.
   await expect(d.getByRole('link', { name: 'Members', includeHidden: true })).toHaveCount(0);
 
   // Refused the members page, told which permission is missing.

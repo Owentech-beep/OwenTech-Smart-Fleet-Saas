@@ -6,6 +6,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from '@/app/_components/icons';
+import { iconButtonClass } from '@/app/_components/styles';
 
 export function MenuSheet({ children }: { children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -36,7 +37,7 @@ export function MenuSheet({ children }: { children: ReactNode }) {
           // Start on Close, not on the scrolling container (which browsers may make focusable).
           closeButton.current?.focus();
         }}
-        className="text-on-shell font-data text-nav hover:bg-shell-raised focus-visible:outline-shell-focus -ml-2 flex h-11 shrink-0 items-center gap-2 rounded-xs px-2 transition-[color,background-color,border-color] focus-visible:outline-2 focus-visible:-outline-offset-2 lg:hidden"
+        className="text-ink text-ui hover:bg-band focus-visible:outline-focus -ml-2 flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3 transition-[background-color] outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 lg:hidden"
       >
         <Icon name="menu" />
         Menu
@@ -49,11 +50,12 @@ export function MenuSheet({ children }: { children: ReactNode }) {
           if (e.target === e.currentTarget) e.currentTarget.close();
           else if (e.target instanceof Element && e.target.closest('a[href]')) e.currentTarget.close();
         }}
-        className="border-rule bg-raised text-ink shadow-overlay backdrop:bg-scrim fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-dvh w-full max-w-80 -translate-x-full rounded-r-sm border-r p-0 transition-[translate,overlay,display] duration-200 ease-out transition-discrete not-open:duration-150 open:translate-x-0 starting:open:-translate-x-full motion-reduce:transition-none lg:hidden"
+        // Level 3 (§6.3); in from the left over 240 ms on the drawer curve, out in 180 ms (§11).
+        className="border-card-edge bg-raised text-ink shadow-dialog backdrop:bg-scrim max-w-sheet ease-drawer fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-dvh w-full -translate-x-full rounded-r-card border-r p-0 transition-[translate,overlay,display] duration-240 transition-discrete not-open:duration-180 open:translate-x-0 starting:open:-translate-x-full motion-reduce:transition-none lg:hidden"
       >
         <div className="flex h-full flex-col overflow-y-auto">
           <div className="border-rule flex h-14 shrink-0 items-center justify-between border-b px-4">
-            <h2 id="menu-sheet-title" className="text-subheading">
+            <h2 id="menu-sheet-title" className="text-card-title">
               Menu
             </h2>
             <button
@@ -61,7 +63,7 @@ export function MenuSheet({ children }: { children: ReactNode }) {
               type="button"
               aria-label="Close menu"
               onClick={() => dialog.current?.close()}
-              className="text-ink hover:bg-hover focus-visible:outline-focus -mr-2 flex size-11 items-center justify-center rounded-xs transition-[color,background-color,border-color] focus-visible:outline-2 focus-visible:-outline-offset-2"
+              className={`${iconButtonClass} -mr-1.5`}
             >
               <Icon name="close" />
             </button>

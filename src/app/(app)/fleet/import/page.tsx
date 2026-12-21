@@ -55,7 +55,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Searc
         <ul className="border-rule divide-rule text-small flex flex-col divide-y border-y">
           {columns.map((c) => (
             <li key={c.column} className="py-2">
-              <code className="bg-band text-ink font-data text-data rounded-xs px-1.5 py-0.5">
+              <code className="bg-band text-ink text-body tabular-nums rounded-xs px-1.5 py-0.5">
                 {c.column}
               </code>
               {c.required ? <strong className="font-semibold"> required</strong> : null}

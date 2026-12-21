@@ -1,5 +1,5 @@
 // The one icon set (blueprint §8.1, decision 8): original geometry on a 16 px box, 1.75 px stroke,
-// square caps and mitred joins to match the square corners, in currentColor. Icons are decoration:
+// round caps and joins to match the rounded material, in currentColor. Icons are decoration:
 // the text beside them carries the meaning, so every icon is aria-hidden. Shapes differ by meaning,
 // so a status survives greyscale and colour-vision deficiency.
 import type { ReactNode } from 'react';
@@ -128,6 +128,23 @@ const PATHS = {
       <path d="M8 7.25v4M8 4.75V5" />
     </>
   ),
+  // The rail's group icons (§10.2).
+  directory: (
+    <>
+      <path d="M3.5 1.5h9v13h-9zM1.75 4.5h3.5M1.75 8h3.5M1.75 11.5h3.5" />
+      <circle cx="9" cy="6.5" r="1.75" />
+      <path d="M6.25 11.5c.4-1.4 1.5-2.25 2.75-2.25s2.35.85 2.75 2.25" />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M1.75 4.5h6.5M11.75 4.5h2.5M1.75 11.5h2.5M7.75 11.5h6.5" />
+      <circle cx="10" cy="4.5" r="1.75" />
+      <circle cx="6" cy="11.5" r="1.75" />
+    </>
+  ),
+  // The rail's "Show labels" toggle: a panel with its left column.
+  sidebar: <path d="M2 2.5h12v11H2zM6 2.5v11" />,
   'caret-up': <path d="M4.5 10h7L8 6z" fill="currentColor" />,
   'caret-down': <path d="M4.5 6h7L8 10z" fill="currentColor" />,
 } satisfies Record<string, ReactNode>;
@@ -146,8 +163,8 @@ export function Icon({ name, className = 'size-4 shrink-0' }: { name: IconName; 
       fill="none"
       stroke="currentColor"
       strokeWidth={1.75}
-      strokeLinecap="square"
-      strokeLinejoin="miter"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       className={className}
     >
       {PATHS[name]}

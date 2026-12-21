@@ -100,7 +100,7 @@ export function ActionForm({
             ref={summaryRef}
             tabIndex={-1}
             aria-labelledby={`${formId}summary`}
-            className="bg-critical-subtle text-critical-text font-text flex flex-col gap-1.5 rounded-xs px-3 py-2.5 outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="bg-critical-subtle text-critical-text font-text rounded-tile flex flex-col gap-1.5 px-4 py-3 outline-hidden focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <p id={`${formId}summary`} className="text-ui flex items-center gap-2">
               <Icon name="octagon-x" />
@@ -148,7 +148,7 @@ export function ActionForm({
         {state.warnings?.length ? (
           <ul
             role="status"
-            className="bg-warning-subtle text-warning-ink font-text text-small flex flex-col gap-1 rounded-xs px-3 py-2"
+            className="bg-warning-subtle text-warning-ink font-text text-small rounded-tile flex flex-col gap-1 px-3 py-2"
           >
             {state.warnings.map((w) => (
               <li key={w} className="flex items-start gap-2">
@@ -385,7 +385,7 @@ export function CheckboxField({
   const checked = echoed ?? defaultChecked ?? false;
   return (
     // The label is the hit area, at least 36 px tall (§9.2).
-    <label className="flex min-h-9 items-start gap-2.5 py-2" htmlFor={id}>
+    <label className="flex min-h-10 items-start gap-2.5 py-2" htmlFor={id}>
       <input
         id={id}
         type="checkbox"

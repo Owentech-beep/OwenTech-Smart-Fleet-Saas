@@ -72,12 +72,12 @@ export function InviteForm({ roles }: { roles: RoleChoice[] }) {
       </form>
       {/* The new link appears under the form, so it never pushes the button just pressed. */}
       {state.link ? (
-        <div className="border-rule flex flex-col items-start gap-3 rounded-sm border p-4" role="status">
+        <div className="bg-band flex flex-col items-start gap-3 rounded-tile p-4" role="status">
           <p className="max-w-read">
             Send this link to <strong className="font-semibold break-all">{state.invitedEmail}</strong>.
             Anyone with it can join as that person, so send it only to them.
           </p>
-          <code className="bg-band text-ink font-data text-data block w-full rounded-xs px-3 py-2 break-all select-all">
+          <code className="bg-surface text-ink text-body tabular-nums block w-full rounded-inner px-3 py-2 break-all select-all">
             {fullLink}
           </code>
           <button
@@ -178,7 +178,7 @@ export function MemberRow({
             ) : null}
           </form>
         ) : (
-          <StatusMark kind="matte" icon="user">
+          <StatusMark kind="plain" icon="user">
             {member.roleName}
           </StatusMark>
         )}
@@ -188,7 +188,7 @@ export function MemberRow({
         shown ? (
           <form
             action={remove}
-            className="border-critical-edge flex max-w-form flex-col gap-3 rounded-sm border p-3"
+            className="border-critical-edge flex max-w-form flex-col gap-3 rounded-tile border p-3"
           >
             <input type="hidden" name="membershipId" value={member.membershipId} />
             <p ref={confirmRef} tabIndex={-1} className={`text-small max-w-read rounded-xs ${focusRing}`}>

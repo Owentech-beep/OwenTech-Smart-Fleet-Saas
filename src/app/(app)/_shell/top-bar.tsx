@@ -1,17 +1,18 @@
-// The office app's shell (blueprint §10): the dark steel top bar with the groups, the company and
-// account controls, the section tabs under it, and below 1024 px the Menu sheet. Server component;
-// the parts that depend on the current path are client components in primary-nav.tsx.
+// The office app's bars (blueprint §10.2, §10.4): from 1024 px the top strip on the canvas (the mark
+// and wordmark above the rail, the company control and the account control on the right); below
+// 1024 px the phone bar with Menu, the mark, the current group and the account control. Server
+// component; the parts that depend on the current path are client components in primary-nav.tsx.
 import Link from 'next/link';
 import type { SessionState } from '@/server/data';
 import { Icon } from '@/app/_components/icons';
+import { menuItemClass } from '@/app/_components/styles';
 import { signOutAction, switchOrganisationAction } from '../../_actions/auth';
 import { Wordmark } from '../../_components/frame';
 import { trialText } from '../../_components/format';
 import { MenuSheet } from './menu-sheet';
 import type { NavGroupView } from './nav';
-import { CurrentGroupLabel, PrimaryNav, SectionTabs, SheetNav } from './primary-nav';
-import { ShellBehaviour } from './shell-behaviour';
-import { BAR_CONTROL, GUTTER, PANEL, PANEL_ITEM, PANEL_LABEL, SHELL_FOCUS, SUMMARY } from './styles';
+import { CurrentGroupLabel, SheetNav } from './primary-nav';
+import { INITIALS, INSET_FOCUS, PANEL, PANEL_LABEL, SUMMARY } from './styles';
 
 type Org = NonNullable<SessionState['org']>;
 
@@ -19,7 +20,7 @@ interface Viewer {
   name: string;
   email: string;
   org: Org;
-  /** "Owner · Free trial, 9 days left". Matte until billing exists (M10); nothing is blocked. */
+  /** "Owner · Free trial, 9 days left". Plain until billing exists (M10); nothing is blocked. */
   line: string;
   others: SessionState['organisations'];
   canOpenCompanySettings: boolean;
@@ -60,7 +61,7 @@ function CompanyActions({ viewer, idPrefix }: { viewer: Viewer; idPrefix: string
               <li key={o.id}>
                 <form action={switchOrganisationAction}>
                   <input type="hidden" name="orgId" value={o.id} />
-                  <button type="submit" className={PANEL_ITEM}>
+                  <button type="submit" className={menuItemClass}>
                     <Icon name="building" />
                     <span className="min-w-0 truncate">{o.name}</span>
                   </button>
@@ -70,9 +71,11 @@ function CompanyActions({ viewer, idPrefix }: { viewer: Viewer; idPrefix: string
           </ul>
         </div>
       ) : null}
-      {viewer.others.length > 0 && viewer.canOpenCompanySettings ? <hr className="border-rule my-1" /> : null}
+      {viewer.others.length > 0 && viewer.canOpenCompanySettings ? (
+        <hr className="border-rule mx-1.5 my-1" />
+      ) : null}
       {viewer.canOpenCompanySettings ? (
-        <Link href="/settings/organisation" className={PANEL_ITEM}>
+        <Link href="/settings/organisation" className={menuItemClass}>
           <Icon name="company" />
           Company settings
         </Link>
@@ -84,33 +87,39 @@ function CompanyActions({ viewer, idPrefix }: { viewer: Viewer; idPrefix: string
 function CompanyHeading({ viewer }: { viewer: Viewer }) {
   return (
     <span className="flex min-w-0 flex-col text-left">
-      <span className="text-ui max-w-50 truncate font-semibold" title={viewer.org.name}>
+      <span className="text-field-label max-w-50 truncate font-semibold" title={viewer.org.name}>
         {viewer.org.name}
       </span>
-      {viewer.line ? <span className="text-small text-on-shell-muted">{viewer.line}</span> : null}
+      {viewer.line ? <span className="text-small text-muted truncate">{viewer.line}</span> : null}
     </span>
   );
 }
 
-/** From 1024 px: company name, role and trial line; its panel switches company. */
+/** The company control's pill: surface, level 1. */
+const COMPANY_PILL =
+  'bg-surface border-card-edge shadow-card flex min-h-11 items-center gap-2 rounded-full border py-1 pr-3 pl-4';
+
+/** From 1024 px: company name, role and trial line; its menu switches company. */
 function CompanyControl({ viewer }: { viewer: Viewer }) {
   const hasPanel = viewer.others.length > 0 || viewer.canOpenCompanySettings;
   if (!hasPanel) {
     return (
-      <div className="hidden items-center px-3 lg:flex">
+      <div className={`${COMPANY_PILL} pr-4`}>
         <CompanyHeading viewer={viewer} />
       </div>
     );
   }
   return (
-    <details name="primary-nav" data-shell-menu="" className="group/menu relative hidden lg:flex">
-      <summary className={`${SUMMARY} ${BAR_CONTROL} h-full gap-2 px-3`}>
+    <details name="primary-nav" data-shell-menu="" className="group/menu relative flex">
+      <summary
+        className={`${SUMMARY} ${COMPANY_PILL} hover:bg-hover transition-[background-color] ${INSET_FOCUS}`}
+      >
         <CompanyHeading viewer={viewer} />
-        <span className="inline-flex transition-transform group-open/menu:rotate-180 motion-reduce:transition-none">
+        <span className="text-muted inline-flex transition-transform group-open/menu:rotate-180 motion-reduce:transition-none">
           <Icon name="chevron-down" />
         </span>
       </summary>
-      <div className={`${PANEL} right-0`}>
+      <div className={`${PANEL} right-0 origin-top-right`}>
         <CompanyActions viewer={viewer} idPrefix="bar-company" />
       </div>
     </details>
@@ -120,14 +129,14 @@ function CompanyControl({ viewer }: { viewer: Viewer }) {
 function AccountLinks() {
   return (
     <>
-      <Link href="/account" className={PANEL_ITEM}>
+      <Link href="/account" className={menuItemClass}>
         <Icon name="account" />
         Your account
       </Link>
       {/* Kept apart from ordinary items by a rule. */}
-      <hr className="border-rule my-1" />
+      <hr className="border-rule mx-1.5 my-1" />
       <form action={signOutAction}>
-        <button type="submit" className={PANEL_ITEM}>
+        <button type="submit" className={menuItemClass}>
           <Icon name="sign-out" />
           Sign out
         </button>
@@ -147,7 +156,7 @@ function Who({ viewer }: { viewer: Viewer }) {
   );
 }
 
-/** Every width: the initials square; its panel has the name, email, Your account and Sign out. */
+/** Every width: the initials circle; its menu has the name, email, Your account and Sign out. */
 function AccountControl({ viewer }: { viewer: Viewer }) {
   const shown = initials(viewer.name);
   return (
@@ -155,16 +164,13 @@ function AccountControl({ viewer }: { viewer: Viewer }) {
       <summary
         // The visible initials start the accessible name (WCAG 2.5.3).
         aria-label={`${shown}, account: ${viewer.name}`}
-        className={`${SUMMARY} ${SHELL_FOCUS} flex h-full items-center px-2 lg:px-3`}
+        className={`${SUMMARY} flex size-11 items-center justify-center rounded-full ${INSET_FOCUS}`}
       >
-        <span
-          aria-hidden="true"
-          className="bg-shell-raised text-on-shell font-data text-small group-hover/menu:ring-on-shell-muted group-open/menu:ring-on-shell-muted flex size-8 items-center justify-center rounded-xs font-semibold group-hover/menu:ring-1 group-open/menu:ring-1"
-        >
+        <span aria-hidden="true" className={INITIALS}>
           {shown}
         </span>
       </summary>
-      <div className={`${PANEL} right-0`}>
+      <div className={`${PANEL} right-0 origin-top-right`}>
         <Who viewer={viewer} />
         <AccountLinks />
       </div>
@@ -175,7 +181,7 @@ function AccountControl({ viewer }: { viewer: Viewer }) {
 /** The sheet's contents below 1024 px: company (with switching), every group, then the account. */
 function SheetContents({ viewer, groups }: { viewer: Viewer; groups: NavGroupView[] }) {
   return (
-    <div className="flex flex-col px-1">
+    <div className="flex flex-col px-2">
       <section aria-label="Company" className="border-rule flex flex-col border-b py-2">
         <div className="flex flex-col px-3 py-2">
           <span className="text-ui font-semibold break-words">{viewer.org.name}</span>
@@ -192,41 +198,35 @@ function SheetContents({ viewer, groups }: { viewer: Viewer; groups: NavGroupVie
   );
 }
 
-export function TopBar({ state, groups }: { state: SessionState; groups: NavGroupView[] }) {
+/** From 1024 px (§10.2): 56 px on the canvas, sticky, across the rail and the work area. */
+export function TopStrip({ state }: { state: SessionState }) {
   const viewer = viewerFrom(state);
   return (
-    <header className="sticky top-0 z-40">
-      <ShellBehaviour />
-      <div
-        className={`bg-shell text-on-shell dark:border-rule flex h-14 items-stretch gap-2 lg:h-13 lg:gap-1 dark:border-b ${GUTTER}`}
-      >
-        {/* Below 1024 px: Menu, the current group's name, and from 768 px the company name. */}
-        <div className="flex min-w-0 flex-1 items-center gap-3 lg:hidden">
-          <MenuSheet>
-            <SheetContents viewer={viewer} groups={groups} />
-          </MenuSheet>
-          <CurrentGroupLabel groups={groups} />
-          <span
-            className="text-ui text-on-shell-muted ml-auto hidden max-w-50 truncate md:block"
-            title={viewer.org.name}
-          >
-            {viewer.org.name}
-          </span>
-        </div>
-        {/* Mark only from 1024 to 1279 px; mark and wordmark from 1280. Same accessible name. */}
-        <span className="text-on-shell hidden shrink-0 items-center pr-3 lg:flex xl:hidden">
-          <Wordmark href="/dashboard" label="SmartFleet, dashboard" showText={false} onShell />
-        </span>
-        <span className="text-on-shell hidden shrink-0 items-center pr-3 xl:flex">
-          <Wordmark href="/dashboard" label="SmartFleet, dashboard" onShell />
-        </span>
-        <PrimaryNav groups={groups} />
-        <div className="flex shrink-0 items-stretch lg:ml-auto">
-          <CompanyControl viewer={viewer} />
-          <AccountControl viewer={viewer} />
-        </div>
+    <header className="bg-ground sticky top-0 z-40 col-span-2 hidden h-14 items-center gap-4 pr-6 pl-4 lg:flex 2xl:pr-8">
+      <Wordmark href="/dashboard" label="SmartFleet, dashboard" />
+      {/* The centre is reserved for global search once Owen dates it (O2); empty until then. */}
+      <div className="ml-auto flex items-center gap-3">
+        <CompanyControl viewer={viewer} />
+        <AccountControl viewer={viewer} />
       </div>
-      <SectionTabs groups={groups} />
+    </header>
+  );
+}
+
+/** Below 1024 px (§10.4): Menu, the mark, the current group, the company name from 768, the account. */
+export function PhoneBar({ state, groups }: { state: SessionState; groups: NavGroupView[] }) {
+  const viewer = viewerFrom(state);
+  return (
+    <header className="bg-surface border-rule sticky top-0 z-40 flex h-14 items-center gap-3 border-b px-4 sm:px-6 lg:hidden">
+      <MenuSheet>
+        <SheetContents viewer={viewer} groups={groups} />
+      </MenuSheet>
+      <Wordmark href="/dashboard" label="SmartFleet, dashboard" showText={false} className="shrink-0" />
+      <CurrentGroupLabel groups={groups} />
+      <span className="text-small text-muted hidden max-w-50 truncate md:block" title={viewer.org.name}>
+        {viewer.org.name}
+      </span>
+      <AccountControl viewer={viewer} />
     </header>
   );
 }

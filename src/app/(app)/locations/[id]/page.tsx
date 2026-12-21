@@ -40,7 +40,7 @@ export default async function LocationPage({
   // The list's own path and filters, or the plain list: never anywhere else (blueprint §7).
   const back = safeListReturn((await searchParams).from, '/locations');
   return (
-    <div className="max-w-page flex w-full flex-col gap-5 min-[90rem]:gap-6">
+    <div className="max-w-page flex w-full flex-col gap-4 2xl:gap-5">
       <PageHeader
         title={l.name}
         breadcrumb={[{ label: 'Directory' }, { label: 'Locations', href: back }, { label: l.name }]}
@@ -49,11 +49,11 @@ export default async function LocationPage({
             <RecordStatus archived={archived} />
             {/* Provenance (§8.4): a position is typed in by hand or not there at all. */}
             {hasPosition ? (
-              <StatusMark kind="matte" icon="pencil">
+              <StatusMark kind="plain" icon="pencil">
                 Map position: Manual
               </StatusMark>
             ) : (
-              <StatusMark kind="matte-muted" icon="circle-empty">
+              <StatusMark kind="plain-muted" icon="circle-empty">
                 Map position: No data
               </StatusMark>
             )}

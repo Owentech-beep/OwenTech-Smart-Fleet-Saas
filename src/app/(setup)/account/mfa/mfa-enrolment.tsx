@@ -85,7 +85,7 @@ function Steps({ confirm, error }: { confirm: (fd: FormData) => void; error?: st
     <form action={confirm} className="flex flex-col gap-4">
       {/* White in both modes: scanners need dark modules on a light ground. */}
       <div
-        className="border-rule mx-auto size-52 rounded-xs border bg-white p-2 [&_svg]:size-full"
+        className="border-rule rounded-tile mx-auto size-52 border bg-white p-2 [&_svg]:size-full"
         role="img"
         aria-label="QR code to scan with your authenticator app"
         dangerouslySetInnerHTML={{ __html: started.qrSvg ?? '' }}
@@ -94,7 +94,7 @@ function Steps({ confirm, error }: { confirm: (fd: FormData) => void; error?: st
         <h2 id="mfa-key" className="text-ui text-ink">
           Can’t scan it? Enter this key in the app instead.
         </h2>
-        <p className="bg-band rounded-xs px-3 py-2">
+        <p className="bg-band rounded-tile px-3 py-2">
           {/* Breaks only between groups of four, never inside one. */}
           <code className="font-ident text-ident text-ink break-words select-all">{key}</code>
         </p>
@@ -124,7 +124,7 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
       </p>
       <ul
         aria-label="Recovery codes"
-        className="bg-band grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-xs px-4 py-3"
+        className="bg-band rounded-tile grid grid-cols-2 gap-x-6 gap-y-1.5 px-4 py-3"
       >
         {codes.map((c) => (
           <li key={c} className="font-ident text-ident text-ink select-all">

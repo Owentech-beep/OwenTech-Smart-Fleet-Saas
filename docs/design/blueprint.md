@@ -824,7 +824,7 @@ Plain, honest forms. The real form is always the first thing that works, and it 
 
 ### 13.1 Open for Owen (answered 21 Dec 2026)
 
-Owen's answers: **O1** pick from the side-by-side render in slice 1; **O2** and **O4** as recommended; **O3** yes, labelled and not counted in figures; **O5** orange tile, ink wordmark; **O6** approved. The lead agent approved §13.2 the same day. Record: `docs/planning/README.md`, "Answered 21 Dec 2026".
+Owen's answers: **O1** Geist (picked from the side-by-side render with Manrope); **O2** and **O4** as recommended; **O3** yes, labelled and not counted in figures; **O5** orange tile, ink wordmark; **O6** approved. The lead agent approved §13.2 the same day. Record: `docs/planning/README.md`, "Answered 21 Dec 2026".
 
 | # | Question | Recommendation |
 |---|---|---|

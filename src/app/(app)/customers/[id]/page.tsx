@@ -41,7 +41,7 @@ export default async function CustomerPage({
   const back = safeListReturn((await searchParams).from, '/customers');
   const addSite = `/locations/new?customer=${c.id}`;
   return (
-    <div className="max-w-page flex w-full flex-col gap-5 min-[90rem]:gap-6">
+    <div className="max-w-page flex w-full flex-col gap-4 2xl:gap-5">
       <PageHeader
         title={c.name}
         breadcrumb={[{ label: 'Directory' }, { label: 'Customers', href: back }, { label: c.name }]}

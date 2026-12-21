@@ -1,229 +1,308 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens: docs/design/blueprint.md (direction B, Container stack), §4 to §7.
- * Light values here; the dark set (§4.2) overrides them under prefers-color-scheme: dark below.
- * Use these names only. No one-off colours, sizes or shadows in components.
+ * Design tokens: docs/design/blueprint.md (revised 21 Dec 2026, the reference direction), §4 to §7
+ * and §11, mapped from the old names per §14.1. Light values here; the dark set (§4.2) is composed
+ * separately and overrides them under prefers-color-scheme: dark below.
+ * Use these names only. No one-off colours, sizes, radii or shadows in components.
  * `static` emits every variable, so var(--color-…) works in CSS and inline styles too.
  */
 @theme static {
-  /* Faces (§5). --font-barlow and --font-barlow-sc come from next/font in src/app/layout.tsx. */
-  --font-text: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
-  --font-data: var(--font-barlow-sc), ui-sans-serif, system-ui, sans-serif;
-  /* Identifiers only (§5, §9.9): I, l and 1 must differ. */
-  --font-ident: var(--font-plex-sc), var(--font-barlow-sc), ui-sans-serif, system-ui, sans-serif;
+  /*
+   * Faces (§5.1). --font-geist and --font-plex-sc come from next/font in src/app/layout.tsx;
+   * each already lists its metric-matched fallback. The text face is Geist (O1).
+   */
+  --font-text: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  /* Identifiers only (§5.1, §9.9): I, l and 1 must differ. */
+  --font-ident: var(--font-plex-sc), var(--font-text);
   --font-sans: var(--font-text);
 
+  /* Breakpoints (§7): Tailwind's sm 640, md 768, lg 1024, xl 1280, plus 1440 and 1600. */
+  --breakpoint-2xl: 90rem;
+  --breakpoint-3xl: 100rem;
+
   /* Colour, light (§4.1) */
-  --color-ground: #e3e6e9;
+  --color-ground: #f3f3f1;
   --color-surface: #ffffff;
-  --color-band: #eef1f3;
-  --color-hover: #f4f6f8;
+  --color-band: #f5f5f3;
+  --color-hover: #fafaf8;
+  --color-track: #eae9e5;
   --color-raised: #ffffff;
-  --color-ink: #14181d;
-  --color-muted: #515962;
-  --color-rule: #c5cbd2;
-  --color-line-strong: #76808a;
-  --color-shell: #232a31;
-  --color-shell-raised: #38414b;
-  --color-on-shell: #eef1f3;
-  --color-on-shell-muted: #aab3bd;
-  --color-shell-indicator: #93bbea;
-  --color-shell-focus: #eef1f3;
-  --color-primary: #1d4e89;
-  --color-primary-hover: #163d6c;
+  --color-ink: #1a1a17;
+  --color-muted: #5c5b56;
+  --color-rule: #e8e7e3;
+  --color-line-strong: #8a8983;
+  --color-neutral-pill: #efeeea;
+  --color-bar: #d6d5cf;
+  --color-primary: #1a1a17;
+  --color-primary-hover: #3a3a35;
   --color-on-primary: #ffffff;
-  --color-primary-subtle: #e2ebf6;
+  /* Orange means "you are here" and nothing else (§4.3): never text, never a status. */
+  --color-accent: #f26a21;
+  --color-on-accent: #ffffff;
+  --color-accent-text: #c2410c;
+  --color-accent-subtle: #fdeee4;
   --color-signal: #f5c400;
   --color-on-signal: #1b1700;
   --color-signal-edge: #8c6b00;
   --color-warning-ink: #765500;
   --color-warning-subtle: #fff3c4;
   --color-critical: #b42318;
+  --color-on-critical: #ffffff;
   --color-critical-text: #b42318;
   --color-critical-edge: #b42318;
-  --color-on-critical: #ffffff;
   --color-critical-subtle: #fbe8e6;
   --color-success: #1c6b45;
   --color-success-subtle: #e4f2ea;
-  --color-focus: #1d4e89;
-  /* Dialog and sheet scrim (§6, level 3). */
-  --color-scrim: rgb(13 16 19 / 0.52);
+  --color-focus: #1a1a17;
+  --color-scrim: rgb(26 26 23 / 0.48);
+  --color-elevation-container: #c9c8c2;
+  /*
+   * The 1 px edge of cards, the rail, menus and dialogs (§6.3): none in light (the shadow separates
+   * them), `rule` in dark, CanvasText under forced colours. Always 1 px, so nothing moves between
+   * modes.
+   */
+  --color-card-edge: transparent;
 
-  /* Type scale (§5). Pair with font-text or font-data for the face. */
-  --text-title: 1.625rem;
-  --text-title--line-height: 2rem;
+  /* Type scale (§5.2). Every size uses the text face unless it is an identifier. */
+  --text-display: 2.5rem;
+  --text-display--line-height: 2.75rem;
+  --text-display--font-weight: 500;
+  --text-display--letter-spacing: -0.025em;
+  --text-display-md: 2rem;
+  --text-display-md--line-height: 2.25rem;
+  --text-display-md--font-weight: 500;
+  --text-display-md--letter-spacing: -0.025em;
+  --text-display-sm: 1.75rem;
+  --text-display-sm--line-height: 2.125rem;
+  --text-display-sm--font-weight: 500;
+  --text-display-sm--letter-spacing: -0.025em;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.125rem;
   --text-title--font-weight: 600;
-  --text-title--letter-spacing: -0.01em;
-  /* The title below 640 px: use `max-sm:text-title-sm`. */
-  --text-title-sm: 1.375rem;
-  --text-title-sm--line-height: 1.75rem;
+  --text-title--letter-spacing: -0.015em;
+  /* The title below 640 px: `max-sm:text-title-sm`. */
+  --text-title-sm: 1.5rem;
+  --text-title-sm--line-height: 1.875rem;
   --text-title-sm--font-weight: 600;
-  --text-title-sm--letter-spacing: -0.01em;
+  --text-title-sm--letter-spacing: -0.015em;
   --text-heading: 1.25rem;
   --text-heading--line-height: 1.625rem;
   --text-heading--font-weight: 600;
-  --text-subheading: 1rem;
-  --text-subheading--line-height: 1.375rem;
-  --text-subheading--font-weight: 600;
-  --text-body: 1rem;
-  --text-body--line-height: 1.5rem;
+  --text-heading--letter-spacing: -0.01em;
+  --text-card-title: 1rem;
+  --text-card-title--line-height: 1.375rem;
+  --text-card-title--font-weight: 600;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
   --text-body--font-weight: 400;
+  /* 16 px or more, so phones don't zoom into a focused field. */
+  --text-input: 1rem;
+  --text-input--line-height: 1.5rem;
+  --text-input--font-weight: 400;
   --text-ui: 0.9375rem;
   --text-ui--line-height: 1.25rem;
   --text-ui--font-weight: 500;
-  --text-small: 0.875rem;
-  --text-small--line-height: 1.25rem;
+  --text-field-label: 0.875rem;
+  --text-field-label--line-height: 1.25rem;
+  --text-field-label--font-weight: 500;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.125rem;
+  --text-label--font-weight: 500;
+  /* The floor: nothing is smaller than 13 px. */
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.125rem;
   --text-small--font-weight: 400;
-  --text-data: 0.9375rem;
-  --text-data--line-height: 1.25rem;
-  --text-data--font-weight: 400;
-  --text-data-head: 0.8125rem;
-  --text-data-head--line-height: 1rem;
-  --text-data-head--font-weight: 600;
+  --text-figure: 1.75rem;
+  --text-figure--line-height: 2rem;
+  --text-figure--font-weight: 500;
+  --text-figure--letter-spacing: -0.01em;
+  /* Pills are 500; attention pills set font-semibold (the only bold pills, §8.1). */
+  --text-pill: 0.8125rem;
+  --text-pill--line-height: 1rem;
+  --text-pill--font-weight: 500;
   --text-ident: 0.9375rem;
   --text-ident--line-height: 1.25rem;
   --text-ident--font-weight: 600;
   --text-ident--letter-spacing: 0.02em;
-  --text-ident-lg: 1.625rem;
-  --text-ident-lg--line-height: 2rem;
+  --text-ident-lg: 1.375rem;
+  --text-ident-lg--line-height: 1.75rem;
   --text-ident-lg--font-weight: 600;
   --text-ident-lg--letter-spacing: 0.02em;
-  --text-figure: 1.75rem;
-  --text-figure--line-height: 2rem;
-  --text-figure--font-weight: 600;
-  /* Nav is 400, and 600 when current: set font-semibold on the current item. */
-  --text-nav: 0.9375rem;
-  --text-nav--line-height: 1.25rem;
-  --text-plate: 0.875rem;
-  --text-plate--line-height: 1.125rem;
-  --text-plate--font-weight: 600;
+  /* The hero identifier (§9.12): 36 below 768, 40 to 1023, 48 to 1439, 64 from 1440. */
+  --text-ident-hero: 2.25rem;
+  --text-ident-hero--line-height: 2.5rem;
+  --text-ident-hero--font-weight: 600;
+  --text-ident-hero--letter-spacing: 0.01em;
+  --text-ident-hero-md: 2.5rem;
+  --text-ident-hero-md--line-height: 2.75rem;
+  --text-ident-hero-md--font-weight: 600;
+  --text-ident-hero-md--letter-spacing: 0.01em;
+  --text-ident-hero-lg: 3rem;
+  --text-ident-hero-lg--line-height: 3.25rem;
+  --text-ident-hero-lg--font-weight: 600;
+  --text-ident-hero-lg--letter-spacing: 0.01em;
+  --text-ident-hero-xl: 4rem;
+  --text-ident-hero-xl--line-height: 4.25rem;
+  --text-ident-hero-xl--font-weight: 600;
+  --text-ident-hero-xl--letter-spacing: 0.01em;
 
-  /* Radius (§6): square. Tailwind's defaults are the same; set here so they can't drift. */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
+  /* Radius (§6.2). Pills, buttons and rail items use rounded-full. */
+  --radius-xs: 4px;
+  /* A row inside a menu: the tile's 14 px minus the menu's 6 px padding (§6.2, nested radii). */
+  --radius-inner: 8px;
+  --radius-control: 12px;
+  --radius-tile: 14px;
+  --radius-card: 20px;
 
-  /* Elevation (§6). Level 0 and 1 have no shadow. */
-  --shadow-raised: 0 2px 8px rgb(20 24 29 / 0.14), 0 1px 2px rgb(20 24 29 / 0.1);
-  --shadow-overlay: 0 12px 32px rgb(20 24 29 / 0.22), 0 2px 6px rgb(20 24 29 / 0.1);
+  /* Elevation (§6.3), light. Level 0 has no shadow. Dark values below. */
+  --shadow-card: 0 1px 2px rgb(26 26 23 / 0.04), 0 4px 16px rgb(26 26 23 / 0.05);
+  --shadow-card-hover: 0 2px 4px rgb(26 26 23 / 0.05), 0 12px 28px rgb(26 26 23 / 0.08);
+  --shadow-thumb: 0 1px 2px rgb(26 26 23 / 0.08), 0 1px 1px rgb(26 26 23 / 0.04);
+  --shadow-menu: 0 2px 6px rgb(26 26 23 / 0.08), 0 12px 32px rgb(26 26 23 / 0.12);
+  --shadow-dialog: 0 4px 12px rgb(26 26 23 / 0.08), 0 24px 64px rgb(26 26 23 / 0.2);
 
-  /* Layout widths (§7): max-w-list, max-w-page, max-w-form, max-w-read, max-w-auth, max-w-dialog. */
+  /*
+   * Layout widths (§7): max-w-list, max-w-page, max-w-form, max-w-read, max-w-auth, max-w-dialog,
+   * max-w-drawer, max-w-sheet; w-rail and w-rail-open; w-zone.
+   */
   --container-list: 100rem;
-  --container-page: 80rem;
+  --container-page: 100rem;
   --container-form: 40rem;
   --container-read: 72ch;
   --container-auth: 25rem;
   --container-dialog: 30rem;
   --container-drawer: 30rem;
+  --container-sheet: 20rem;
+  --container-zone: 20rem;
+  --container-rail: 4.5rem;
+  --container-rail-open: 14.5rem;
 
-  /* Motion (§11): colour and hover changes about 120 ms, ease-out. */
+  /*
+   * Motion (§11). Colour changes take 120 ms `ease`; movement uses ease-out (never ease-in on UI);
+   * the phone sheet uses the drawer curve.
+   */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --default-transition-duration: 120ms;
-  --default-transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  --default-transition-timing-function: ease;
 }
+
+/*
+ * The expanded rail (§10.2): open as an overlay (data-overlay on the shell, below 1600 px), or
+ * pinned open from 1600 px unless the viewer closed it (data-rail="open", from the cookie read by
+ * the server layout, so it never flickers). `rail-open:` styles anything in the shell for that state.
+ */
+@custom-variant rail-open {
+  [data-overlay] & {
+    @slot;
+  }
+  @media (width >= 100rem) {
+    [data-rail='open'] & {
+      @slot;
+    }
+  }
+}
+
+/* Hover motion only where a fine pointer can hover (§11). */
+@custom-variant can-hover (@media (hover: hover) and (pointer: fine));
 
 @layer base {
   :root {
     color-scheme: light dark;
     /*
-     * Height of the sticky shell above the content (top bar plus section tabs), so sticky table
-     * headers sit under it and focused fields are never hidden behind it (§10.4). The shell owns
-     * the real heights; these match §10.2 to §10.4.
+     * Height of the sticky shell above the content: the top strip from 1024 px, the phone bar below,
+     * both 56 px (§10.2, §10.4, §14.1). Sticky table headers sit under it and focused fields are
+     * never hidden behind it.
      */
     --app-sticky-top: 56px;
     scroll-padding-top: 72px;
   }
-  /* Pages with section tabs (tier 2) add the 40 px tab row. */
-  :root:has([data-section-tabs]) {
-    --app-sticky-top: 96px;
-    scroll-padding-top: 112px;
-  }
-  /* Below 1024 px on touch screens the tab row is 44 px (shell TAB_ROW). */
-  @media (width < 64rem) and (pointer: coarse) {
-    :root:has([data-section-tabs]) {
-      --app-sticky-top: 100px;
-      scroll-padding-top: 116px;
-    }
-  }
-  @media (width >= 64rem) {
-    :root {
-      --app-sticky-top: 52px;
-      scroll-padding-top: 68px;
-    }
-    :root:has([data-section-tabs]) {
-      --app-sticky-top: 92px;
-      scroll-padding-top: 108px;
-    }
-  }
   body {
     @apply bg-ground text-ink font-text text-body antialiased;
   }
-  /* Tabular figures wherever numbers line up (§5): every data-face element. */
-  .font-data,
+  /* Tabular figures for identifiers (§5.2); numbers elsewhere use `tabular-nums`. */
   .font-ident {
     font-variant-numeric: tabular-nums;
   }
 
-  /* Dark (§4.2): steel, not black. Composed separately, not inverted. */
+  /* Dark (§4.2): composed separately, not inverted. Surfaces lighten as they come forward. */
   @media (prefers-color-scheme: dark) {
     :root {
-      --color-ground: #0d1013;
-      --color-surface: #1b2026;
-      --color-band: #272e36;
-      --color-hover: #232a31;
-      --color-raised: #2d343d;
-      --color-ink: #e6e9ec;
-      --color-muted: #a6afb9;
-      --color-rule: #3d4650;
-      --color-line-strong: #7a848f;
-      --color-shell: #1e242b;
-      --color-shell-raised: #303841;
-      --color-on-shell: #eef1f3;
-      --color-on-shell-muted: #a6afb9;
-      --color-shell-indicator: #93bbea;
-      --color-shell-focus: #eef1f3;
-      --color-primary: #7eb0ea;
-      --color-primary-hover: #a3c7f1;
-      --color-on-primary: #0a1726;
-      --color-primary-subtle: #182d45;
+      --color-ground: #121211;
+      --color-surface: #1c1c1a;
+      --color-band: #262623;
+      --color-hover: #232321;
+      --color-track: #2b2b28;
+      --color-raised: #262623;
+      --color-ink: #ededea;
+      --color-muted: #a3a29b;
+      --color-rule: #33332f;
+      --color-line-strong: #7c7b75;
+      --color-neutral-pill: #2b2b28;
+      --color-bar: #4a4944;
+      --color-primary: #ededea;
+      --color-primary-hover: #d6d5d0;
+      --color-on-primary: #121211;
+      --color-accent: #f47a3a;
+      --color-on-accent: #121211;
+      --color-accent-text: #ff9b63;
+      --color-accent-subtle: #3a2416;
       --color-signal-edge: #f5c400;
       --color-warning-ink: #f0c548;
       --color-warning-subtle: #30270e;
       --color-critical: #c9302c;
+      --color-on-critical: #ffffff;
       --color-critical-text: #ff8f85;
       --color-critical-edge: #ff8f85;
-      --color-on-critical: #ffffff;
       --color-critical-subtle: #3b1816;
       --color-success: #5fc892;
       --color-success-subtle: #13301f;
-      --color-focus: #7eb0ea;
+      --color-focus: #ededea;
       --color-scrim: rgb(0 0 0 / 0.64);
-      --shadow-raised: 0 2px 8px rgb(0 0 0 / 0.4);
-      --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.5);
+      --color-elevation-container: #9e9d97;
+      --color-card-edge: #33332f;
+      /* Shadows hardly show on dark grounds: cards and thumbs rely on their edge (§6.3). */
+      --shadow-card: 0 0 #0000;
+      --shadow-card-hover: 0 0 #0000;
+      --shadow-thumb: 0 0 #0000;
+      --shadow-menu: 0 12px 32px rgb(0 0 0 / 0.5);
+      --shadow-dialog: 0 12px 32px rgb(0 0 0 / 0.5);
+    }
+  }
+  /* Cards and tiles must not vanish under forced colours (§6.3). */
+  @media (forced-colors: active) {
+    :root {
+      --color-card-edge: CanvasText;
     }
   }
 }
 
 /*
- * The ledger's sideways scroll (§9.5, more than six columns). Where the browser supports
- * scroll-driven animations, the sticky identifier column gains its level-1 edge once scrolled
- * and the right-edge fade goes away at the end. Elsewhere both stay off; nothing is hidden.
- * Driven by scroll position, not time, so it isn't motion and stays under reduced motion.
+ * Sideways scrollers with an edge fade (§9.5, §9.13): the ledger and the segmented row. Where the
+ * browser supports scroll-driven animations, the fade shows only while there is more to the right,
+ * and the ledger's sticky identifier column gains its edge once scrolled. Elsewhere both stay off;
+ * nothing is hidden. Driven by scroll position, not time, so it isn't motion and stays under
+ * reduced motion.
  */
 @supports (animation-timeline: scroll()) {
-  .ledger-scroll {
-    scroll-timeline: --ledger x;
+  .ledger-scroll,
+  .scroll-x {
+    scroll-timeline: --scroll-x x;
   }
-  .ledger-frame {
-    timeline-scope: --ledger;
+  .ledger-frame,
+  .scroll-x-frame {
+    timeline-scope: --scroll-x;
   }
   .ledger-sticky {
     animation: ledger-edge linear both;
-    animation-timeline: --ledger;
+    animation-timeline: --scroll-x;
     animation-range: 0 16px;
   }
-  .ledger-fade {
-    animation: ledger-fade linear both;
-    animation-timeline: --ledger;
+  .ledger-fade,
+  .scroll-x-fade {
+    animation: edge-fade linear both;
+    animation-timeline: --scroll-x;
   }
 }
 /* Stacked rows (below 640 px) have no sticky column, so no edge rule either. */
@@ -235,13 +314,13 @@
 }
 @keyframes ledger-edge {
   from {
-    box-shadow: inset -1px 0 0 var(--color-rule);
+    box-shadow: inset -1px 0 0 transparent;
   }
   to {
-    box-shadow: inset -1px 0 0 var(--color-line-strong);
+    box-shadow: inset -1px 0 0 var(--color-rule);
   }
 }
-@keyframes ledger-fade {
+@keyframes edge-fade {
   0%,
   92% {
     opacity: 1;

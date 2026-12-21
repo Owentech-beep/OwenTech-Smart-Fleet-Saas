@@ -122,7 +122,7 @@ export async function DocumentsPanel({
                       d.hasFile ? (
                         <a
                           href={`/api/documents/${d.id}/file`}
-                          className={`text-primary rounded-xs underline underline-offset-4 ${focusRing}`}
+                          className={`text-ink rounded-xs underline underline-offset-4 ${focusRing}`}
                         >
                           Download<span className="sr-only"> the {d.typeName} scan</span>
                         </a>

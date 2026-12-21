@@ -43,13 +43,18 @@ async function invite(page: Page, email: string, role: string): Promise<string> 
 }
 
 /**
- * Follows a section link from the top bar: opens the group's panel (a native <details>), then
- * clicks the link inside it. Links in a closed panel aren't visible, so they can't be clicked.
+ * Follows a section link the way a person does from 1024 px (blueprint §10.2, §10.3): the group in
+ * the icon rail opens its first section, then the section row in the page header opens the section.
  */
 async function openSection(page: Page, group: string, section: string) {
-  const nav = page.getByRole('navigation', { name: 'Main' });
-  await nav.locator('summary', { hasText: group }).click();
-  await nav.getByRole('link', { name: section, exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: group, exact: true })
+    .click();
+  await page
+    .getByRole('navigation', { name: `${group} sections` })
+    .getByRole('link', { name: section, exact: true })
+    .click();
 }
 
 async function join(browser: Browser, link: string, name: string): Promise<Page> {
@@ -122,7 +127,7 @@ test('fleet manager sets up the fleet; finance sees drivers without personal det
   // Production has no file storage until a private bucket is approved: no upload offered.
   await expect(fm.getByText('Attach a scan')).toHaveCount(0);
 
-  // It shows on the expiring list, one click away in the Fleet section tabs.
+  // It shows on the expiring list, one click away in the Fleet section row.
   await fm
     .getByRole('navigation', { name: 'Fleet sections' })
     .getByRole('link', { name: 'Expiring documents' })

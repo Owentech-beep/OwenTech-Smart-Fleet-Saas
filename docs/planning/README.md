@@ -90,7 +90,7 @@ Where the reviews disagreed with the PRD or with each other, I decided as follow
 - **The hero is a 2D drawing first** (truck-tractor and trailer now; the container on its trailer from M3). The 3D view follows as its own step once a model and its licence are approved (D14's guardrails apply).
 - **The map shows recorded pins without map tiles** until Owen approves a tile provider (rule 9).
 - **The revised blueprint is approved** as the build spec for the redesign (`docs/design/blueprint.md`, 21 Dec revision), built in the order of its §14.2.
-- **Font:** chosen by Owen from a side-by-side render of Geist and Manrope in the first build slice.
+- **Font: Geist** for text, headings and figures (Owen picked it from a side-by-side render with Manrope); IBM Plex Sans Condensed stays for identifiers.
 - **Demo companies may load labelled sample records** ("Load sample fleet": `is_sample` rows with the Sample pill and page band). Dashboard figures don't count them ("0 on record · 8 sample").
 - **The mark:** the tile in orange, the wordmark in ink.
 - **Taken as recommended:** global search stays a reserved, empty slot until after M3; 3D models are authored in-house from the 2D drawings (CC0 as second choice).

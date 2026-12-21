@@ -1,6 +1,6 @@
 // Display pieces for record lists and detail pages (blueprint §8, §9.4 to §9.6, §9.9, §9.10).
-// Status is text plus icon in three tiers (plate, marked, matte), never colour alone (CLAUDE.md
-// rule 2). Server-safe: no hooks, no 'use client'.
+// Status is a pill with an icon and text in three tiers (attention, marked, plain), never colour
+// alone (CLAUDE.md rule 2). Server-safe: no hooks, no 'use client'.
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { ExpiryStatus } from '@/domain/dates';
@@ -11,6 +11,8 @@ import { AVAILABILITY_LABELS, type Availability } from '@/domain/master-data';
 import { Icon, type IconName } from './icons';
 import {
   buttonClass,
+  cardClass,
+  cardPadding,
   controlHeight,
   focusRing,
   inputClass,
@@ -22,51 +24,68 @@ import {
 /* ---------------------------------------------------------------- Status (§8.1) */
 
 /**
- * The status tiers (§8.1).
- * - Plate: someone must act. `plate-signal` (yellow) or `plate-critical` (red). At most one per row.
- * - Marked: a notable known state, no action due. `marked-warning` or `marked-critical`.
- * - Matte: normal or neutral. `matte` (ink) or `matte-muted`.
- * - `sample`: the Sample mark (§8.4), a marked warning with a dashed edge.
- * Never blue (blue means "you can act here"), never animated.
+ * The status tiers (§8.1), drawn as pills: 24 px tall, 10 px side padding, an icon and text.
+ * - Attention: someone must act. `attention-signal` (yellow) or `attention-critical` (red), solid,
+ *   with a 1 px edge, at 600 (the only bold pills). At most one per row or rail item.
+ * - Marked: a notable known state, no action due. `marked-warning` or `marked-critical`, tinted.
+ * - Plain: normal or neutral. `plain` (ink) or `plain-muted`: no ground in tables and lists; pass
+ *   `grounded` in cards, tiles and rails for the neutral-pill ground.
+ * - `sample`: the Sample pill (§8.4), a marked warning with a dashed edge.
+ * Never orange (orange means "you are here", §4.3), never animated.
  */
 export type StatusKind =
-  | 'plate-signal'
-  | 'plate-critical'
+  | 'attention-signal'
+  | 'attention-critical'
   | 'marked-warning'
   | 'marked-critical'
-  | 'matte'
-  | 'matte-muted'
+  | 'plain'
+  | 'plain-muted'
   | 'sample';
 
 const STATUS_STYLES: Record<StatusKind, string> = {
-  'plate-signal': 'border-signal-edge bg-signal text-on-signal whitespace-nowrap',
-  'plate-critical': 'border-critical-edge bg-critical text-on-critical whitespace-nowrap',
+  'attention-signal': 'border-signal-edge bg-signal text-on-signal font-semibold whitespace-nowrap',
+  'attention-critical': 'border-critical-edge bg-critical text-on-critical font-semibold whitespace-nowrap',
   'marked-warning': 'border-transparent bg-warning-subtle text-warning-ink',
   'marked-critical': 'border-transparent bg-critical-subtle text-critical-text',
-  matte: 'border-transparent text-ink',
-  'matte-muted': 'border-transparent text-muted',
+  plain: 'border-transparent text-ink',
+  'plain-muted': 'border-transparent text-muted',
   sample: 'border-dashed border-signal-edge bg-warning-subtle text-warning-ink',
 };
 
+const isPlain = (kind: StatusKind) => kind === 'plain' || kind === 'plain-muted';
+
+/** A status, provenance or sample pill (§8.1). Always an icon plus text. */
 export function StatusMark({
   kind,
   icon,
+  grounded = false,
   children,
 }: {
   kind: StatusKind;
   icon: IconName;
+  /** Plain pills only: the neutral-pill ground, for cards, tiles and rails. */
+  grounded?: boolean;
   children: ReactNode;
 }) {
+  const plainOnly = isPlain(kind) && !grounded;
   return (
     <span
       data-status={kind}
-      className={`font-data text-plate inline-flex w-fit max-w-full items-center gap-1.5 rounded-xs border px-1.5 py-0.5 align-middle ${STATUS_STYLES[kind]}`}
+      className={[
+        'text-pill inline-flex min-h-6 w-fit max-w-full items-center gap-1.5 rounded-full border py-0.75 align-middle',
+        plainOnly ? 'px-0' : 'px-2.5',
+        isPlain(kind) && grounded ? 'bg-neutral-pill' : '',
+        STATUS_STYLES[kind],
+      ].join(' ')}
     >
       <Icon name={icon} className="size-4 shrink-0" />
       <span className="min-w-0">{children}</span>
     </span>
   );
 }
+
+/** The pill under its blueprint name (§8.1). */
+export const Pill = StatusMark;
 
 /** Record status (§8.3): "Active" or "Archived" ("Inactive" for drivers, if their filter says so). */
 export function RecordStatus({
@@ -77,22 +96,22 @@ export function RecordStatus({
   archivedLabel?: string;
 }) {
   return archived ? (
-    <StatusMark kind="matte-muted" icon="archive">
+    <StatusMark kind="plain-muted" icon="archive">
       {archivedLabel}
     </StatusMark>
   ) : (
-    <StatusMark kind="matte" icon="circle-check">
+    <StatusMark kind="plain" icon="circle-check">
       Active
     </StatusMark>
   );
 }
 
-/** Availability (§8.3): set by a person, so it is marked, never a plate. "Operational" is matte. */
+/** Availability (§8.3): set by a person, so it is marked, never attention. "Operational" is plain. */
 export function AvailabilityBadge({ value, archived }: { value: Availability; archived?: boolean }) {
   if (archived) return <RecordStatus archived />;
   const [kind, icon]: [StatusKind, IconName] =
     value === 'available'
-      ? ['matte', 'circle-check']
+      ? ['plain', 'circle-check']
       : value === 'in_maintenance'
         ? ['marked-warning', 'wrench']
         : ['marked-critical', 'circle-slash'];
@@ -104,39 +123,39 @@ export function AvailabilityBadge({ value, archived }: { value: Availability; ar
 }
 
 /**
- * Document expiry (§8.2): expired is a critical plate, due a signal plate, valid and no expiry are
- * matte. Pass `expiresOn` on detail pages to read "Valid until 12 Mar 2027".
+ * Document expiry (§8.2): expired is a critical attention pill, due a signal attention pill, valid
+ * and no expiry are plain. Pass `expiresOn` on detail pages to read "Valid until 12 Mar 2027".
  */
 export function ExpiryBadge({ status, expiresOn }: { status: ExpiryStatus; expiresOn?: string | null }) {
   switch (status.state) {
     case 'expired':
       return (
-        <StatusMark kind="plate-critical" icon="octagon-x">
+        <StatusMark kind="attention-critical" icon="octagon-x">
           {expiryLabel(status)}
         </StatusMark>
       );
     case 'due':
       return (
-        <StatusMark kind="plate-signal" icon="triangle-alert">
+        <StatusMark kind="attention-signal" icon="triangle-alert">
           {expiryLabel(status)}
         </StatusMark>
       );
     case 'valid':
       return (
-        <StatusMark kind="matte" icon="check">
+        <StatusMark kind="plain" icon="check">
           {expiresOn ? validUntilLabel(expiresOn) : expiryLabel(status)}
         </StatusMark>
       );
     case 'no_expiry':
       return (
-        <StatusMark kind="matte-muted" icon="circle-dash">
+        <StatusMark kind="plain-muted" icon="circle-dash">
           {expiryLabel(status)}
         </StatusMark>
       );
   }
 }
 
-/** The muted line under an expired plate whose type blocks dispatch (§8.2). Wording until M3. */
+/** The muted line under an expired pill whose type blocks dispatch (§8.2). Wording until M3. */
 export function DispatchBlockNote() {
   return (
     <span className="text-muted text-small flex items-center gap-1.5">
@@ -147,9 +166,9 @@ export function DispatchBlockNote() {
 }
 
 /**
- * The lists' Documents column (§8.2, §15): the record's worst current document. Expired or due is a
- * plate with the document's name beside it, and "+2 more" when others need action too; valid and
- * no expiry are matte, so a healthy list carries no colour. A record without documents says so.
+ * The lists' Documents column (§8.2, §15): the record's worst current document. Expired or due is
+ * an attention pill with the document's name beside it, and "+2 more" when others need action too;
+ * valid and no expiry are plain, so a healthy list carries no colour. A record without documents says so.
  * Archived records show a dash: their documents no longer need action.
  */
 export function DocumentsCell({
@@ -164,7 +183,7 @@ export function DocumentsCell({
   if (archived) return <span className="text-muted">—</span>;
   if (!worst)
     return (
-      <StatusMark kind="matte-muted" icon="circle-empty">
+      <StatusMark kind="plain-muted" icon="circle-empty">
         No documents
       </StatusMark>
     );
@@ -192,11 +211,11 @@ export function DocumentsCell({
 export type Provenance = 'live' | 'manual' | 'stale' | 'sample' | 'no_data';
 
 const PROVENANCE: Record<Provenance, [StatusKind, IconName, string]> = {
-  live: ['matte', 'live', 'Live'],
-  manual: ['matte', 'pencil', 'Manual'],
-  stale: ['plate-signal', 'clock-alert', 'Stale'],
+  live: ['plain', 'live', 'Live'],
+  manual: ['plain', 'pencil', 'Manual'],
+  stale: ['attention-signal', 'clock-alert', 'Stale'],
   sample: ['sample', 'square-dashed', 'Sample'],
-  no_data: ['matte-muted', 'circle-empty', 'No data'],
+  no_data: ['plain-muted', 'circle-empty', 'No data'],
 };
 
 /**
@@ -224,7 +243,7 @@ export function SampleBanner({ show }: { show: boolean }) {
   return (
     <p
       role="note"
-      className="bg-signal text-on-signal border-signal-edge text-small flex items-center gap-2 border-y border-dashed px-4 py-2 font-medium"
+      className="bg-signal text-on-signal border-signal-edge text-small rounded-card flex items-center gap-2 border border-dashed px-5 py-3 font-medium"
     >
       <Icon name="square-dashed" className="size-4 shrink-0" />
       Sample data: some records on this page are examples, not your fleet.
@@ -232,13 +251,10 @@ export function SampleBanner({ show }: { show: boolean }) {
   );
 }
 
-/** Archived record (§8.5): a matte notice under the page header. */
+/** Archived record (§8.5): a plain card line under the page header. */
 export function ArchivedNotice({ what, at, reason }: { what: string; at: string; reason: string | null }) {
   return (
-    <p
-      role="note"
-      className="bg-surface border-rule text-small flex items-start gap-2 rounded-sm border px-3 py-2"
-    >
+    <p role="note" className={`${cardClass} text-small flex items-start gap-2 px-5 py-3`}>
       <Icon name="archive" className="text-muted mt-0.5 size-4 shrink-0" />
       <span>
         This {what} was archived on {at}
@@ -252,13 +268,13 @@ export function ArchivedNotice({ what, at, reason }: { what: string; at: string;
 /* ---------------------------------------------------------------- Empty states (§9.10) */
 
 /**
- * First run (§9.10): a matte panel with one sentence on what the list holds and why it matters, then
- * the primary action and a secondary one. No illustration.
+ * First run (§9.10): a card with one sentence on what the list holds and why it matters, then the
+ * primary action and a secondary one. No illustration.
  */
 export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="bg-surface border-rule flex flex-col items-start gap-4 rounded-sm border p-4 lg:p-5">
-      <p className="max-w-read">{children}</p>
+    <div className={`${cardClass} ${cardPadding} flex flex-col items-start gap-4`}>
+      <p className="max-w-read text-pretty">{children}</p>
       {action}
     </div>
   );
@@ -267,7 +283,7 @@ export function EmptyState({ children, action }: { children: ReactNode; action?:
 /** No results after filtering (§9.10): "No vehicles match these filters." and a way out. */
 export function NoResults({ children, clearHref }: { children: ReactNode; clearHref: string }) {
   return (
-    <div className="bg-surface border-rule flex flex-wrap items-center gap-3 rounded-sm border p-4 lg:p-5">
+    <div className={`${cardClass} ${cardPadding} flex flex-wrap items-center gap-3`}>
       <p>{children}</p>
       <ButtonLink href={clearHref} variant="quiet">
         Clear filters
@@ -300,7 +316,10 @@ export function ButtonLink({
   );
 }
 
-/** A text link in container blue. `ident` sets it as an identifier (a ledger's first column, §9.5). */
+/**
+ * A text link in ink (§4.3): underlined in running text; as an identifier (a ledger's first column,
+ * §9.5) it is ink in the identifier face, underlined on hover.
+ */
 export function TextLink({
   href,
   children,
@@ -313,7 +332,7 @@ export function TextLink({
   return (
     <Link
       href={href}
-      className={`text-primary rounded-xs underline-offset-4 ${ident ? 'font-ident text-ident whitespace-nowrap hover:underline' : 'underline'} ${focusRing}`}
+      className={`text-ink rounded-xs underline-offset-4 ${ident ? 'font-ident text-ident whitespace-nowrap hover:underline' : 'underline'} ${focusRing}`}
     >
       {children}
     </Link>
@@ -355,7 +374,7 @@ export function Ident({
           {n.checkDigit !== null ? (
             <>
               {' '}
-              <span className="border-line-strong border px-[0.2em]">{n.checkDigit}</span>
+              <span className="border-line-strong rounded-xs border px-[0.2em]">{n.checkDigit}</span>
             </>
           ) : null}
         </span>
@@ -403,10 +422,12 @@ export interface Column<T> {
 }
 
 /**
- * The ledger (§9.5): a real table with a caption, column and row rules, a band header and 36 px rows
- * (44 px on touch). The first column is the identifier; it stays put when the table scrolls sideways.
- * Below 640 px a table of up to six columns becomes stacked rows; a wider one scrolls sideways
- * behind an edge fade. From 1024 px the header sticks under the shell while the page scrolls.
+ * The ledger inside one card (§9.5): a real table with a caption, no column rules and no stripes,
+ * a band header strip inset 8 px from the card's edges, and 44 px rows (48 on touch) between `rule`
+ * lines. Inside another card it drops its own card material (two boxes deep at most). The first
+ * column is the identifier; it stays put when the table scrolls sideways. Below 640 px a table of up
+ * to six columns becomes stacked records; a wider one scrolls sideways behind an edge fade. From
+ * 1024 px the header sticks under the shell while the page scrolls.
  */
 export function DataTable<T>({
   rows,
@@ -427,16 +448,15 @@ export function DataTable<T>({
 
   const cellClass = (i: number, c: Column<T>) =>
     [
-      // 36 px rows (44 on touch); a plate's own padding is taken back so it doesn't grow the row.
-      'border-rule h-9 border-b px-2 py-2 align-top transition-[color,background-color,border-color]',
+      // 44 px rows (48 on touch); a pill's extra height is taken back so it doesn't grow the row.
+      'border-rule h-11 border-b px-3 py-2.5 align-top transition-[background-color]',
       // Touch sizes stop at 640 px where rows stack: Tailwind emits the pointer media query after
-      // the width one, so an ungated pointer-coarse:h-11 would beat max-sm:h-auto on every phone.
-      stack ? 'sm:pointer-coarse:h-11 sm:pointer-coarse:py-3' : 'pointer-coarse:h-11 pointer-coarse:py-3',
+      // the width one, so an ungated pointer-coarse:h-12 would beat max-sm:h-auto on every phone.
+      stack ? 'sm:pointer-coarse:h-12 sm:pointer-coarse:py-3' : 'pointer-coarse:h-12 pointer-coarse:py-3',
       // From 1024 px the header sticks under the shell: keep a focused link or button clear of it.
       'lg:[&_:is(a,button,input,select,textarea,summary)]:scroll-mt-10',
-      '[&_[data-status]]:-my-0.5',
+      '[&_[data-status]]:-my-px',
       'group-last:border-b-0 group-hover:bg-hover',
-      i < columns.length - 1 ? 'border-r' : '',
       c.align === 'end' ? 'text-right' : '',
       i === 0 ? `ledger-sticky bg-surface ${stack ? 'sm:sticky sm:left-0' : 'sticky left-0'} z-10` : '',
       stack
@@ -460,12 +480,16 @@ export function DataTable<T>({
       {/* Six columns or fewer fit from 1024 px, so the wrapper stops being a scroll container there
           and the header can stick under the shell. Wider tables always scroll sideways. */}
       <div
-        className={`ledger-scroll border-rule bg-surface overflow-x-auto border ${stack ? 'lg:overflow-x-visible' : ''}`}
+        className={[
+          `ledger-scroll ${cardClass} overflow-x-auto p-2`,
+          '[[data-card]_&]:rounded-none [[data-card]_&]:border-0 [[data-card]_&]:p-0 [[data-card]_&]:shadow-none',
+          stack ? 'lg:overflow-x-visible' : '',
+        ].join(' ')}
       >
         <table
           {...role('table')}
           data-stack={stack || undefined}
-          className={`font-data text-data w-full border-separate border-spacing-0 text-left ${stack ? 'max-sm:block' : ''}`}
+          className={`text-body w-full border-separate border-spacing-0 text-left tabular-nums ${stack ? 'max-sm:block' : ''}`}
         >
           <caption className="sr-only">{caption}</caption>
           <thead {...role('rowgroup')} className={stack ? 'max-sm:sr-only' : ''}>
@@ -476,9 +500,8 @@ export function DataTable<T>({
                   scope="col"
                   {...role('columnheader')}
                   className={[
-                    'bg-band text-muted text-data-head border-b-line-strong border-b px-2 py-2 align-bottom',
+                    'bg-band text-muted text-label h-10 px-3 py-2 align-middle first:rounded-l-tile last:rounded-r-tile',
                     stack ? 'lg:sticky lg:top-(--app-sticky-top) lg:z-20' : '',
-                    i < columns.length - 1 ? 'border-r-rule border-r' : '',
                     c.align === 'end' ? 'text-right' : '',
                     i === 0 ? `ledger-sticky ${stack ? 'sm:sticky sm:left-0' : 'sticky left-0'} z-30` : '',
                   ].join(' ')}
@@ -516,7 +539,7 @@ export function DataTable<T>({
       </div>
       <span
         aria-hidden="true"
-        className="ledger-fade from-surface pointer-events-none absolute inset-y-px right-px w-6 bg-linear-to-l to-transparent opacity-0"
+        className="ledger-fade from-surface pointer-events-none absolute inset-y-2 right-2 w-6 bg-linear-to-l to-transparent opacity-0"
       />
     </div>
   );
@@ -529,14 +552,14 @@ export { Disclosure } from './disclosure';
 
 /* ---------------------------------------------------------------- Details (§9.6) */
 
-/** A details list: two columns from 640 px, muted labels, values in the data face. */
+/** A details list (§9.6): two columns from 640 px, muted labels, values in the body style. */
 export function Details({ items }: { items: [label: string, value: ReactNode][] }) {
   return (
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
       {items.map(([label, value]) => (
         <div key={label} className="flex min-w-0 flex-col gap-0.5">
-          <dt className="text-muted text-small">{label}</dt>
-          <dd className="font-data text-data break-words">
+          <dt className="text-muted text-label">{label}</dt>
+          <dd className="text-body break-words tabular-nums">
             {value === null || value === undefined || value === '' ? (
               <span className="text-muted">—</span>
             ) : (
@@ -607,10 +630,7 @@ export function FilterBar({
       {result && (filtered ?? active > 0) ? (
         <p className="text-muted text-small">
           Showing {formatInteger(result.shown)} of {formatInteger(result.total)} {result.noun} ·{' '}
-          <Link
-            href={clearHref ?? action}
-            className={`text-primary underline underline-offset-4 ${focusRing}`}
-          >
+          <Link href={clearHref ?? action} className={`text-ink underline underline-offset-4 ${focusRing}`}>
             Clear filters
           </Link>
         </p>
@@ -632,7 +652,7 @@ export function FilterField({
 }) {
   return (
     <label className="flex min-w-48 flex-1 flex-col gap-1.5">
-      <span className="text-ui">{label}</span>
+      <span className="text-field-label">{label}</span>
       <input
         type="search"
         name={name}
@@ -657,7 +677,7 @@ export function FilterSelect({
 }) {
   return (
     <label className="flex flex-col gap-1.5 max-md:w-full">
-      <span className="text-ui">{label}</span>
+      <span className="text-field-label">{label}</span>
       <span className="relative flex">
         <select
           name={name}

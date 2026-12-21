@@ -47,16 +47,16 @@ export default async function DocumentTypesPage() {
                         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="font-semibold">{t.name}</span>
                           {t.archivedAt ? (
-                            <StatusMark kind="matte-muted" icon="archive">
+                            <StatusMark kind="plain-muted" icon="archive">
                               Archived
                             </StatusMark>
                           ) : null}
                           {t.blocksDispatchWhenExpired ? (
-                            <StatusMark kind="matte-muted" icon="lock">
+                            <StatusMark kind="plain-muted" icon="lock">
                               Expired ones will block dispatch once trips are switched on
                             </StatusMark>
                           ) : null}
-                          <span className="text-primary text-small ml-auto">Change</span>
+                          <span className="text-ink text-small ml-auto">Change</span>
                         </span>
                       }
                     >

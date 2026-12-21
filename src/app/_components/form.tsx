@@ -47,7 +47,7 @@ export function Field({
   );
 }
 
-/** A native select with field metrics and a square chevron (§9.3). */
+/** A native select with field metrics and a rounded chevron (§9.3). */
 export function SelectControl({ className = '', ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <span className="relative flex">
@@ -135,7 +135,7 @@ export function Message({
     return (
       <p
         role={announce ? 'alert' : undefined}
-        className="bg-critical-subtle text-critical-text font-text text-small flex items-start gap-2 rounded-xs px-3 py-2"
+        className="bg-critical-subtle text-critical-text font-text text-small rounded-tile flex items-start gap-2 px-3 py-2"
       >
         <Icon name="octagon-x" className="mt-0.5 size-4 shrink-0" />
         <span>{error}</span>
@@ -146,7 +146,7 @@ export function Message({
     return (
       <p
         role="status"
-        className="bg-success-subtle text-success font-text text-small flex items-start gap-2 rounded-xs px-3 py-2"
+        className="bg-success-subtle text-success font-text text-small rounded-tile flex items-start gap-2 px-3 py-2"
       >
         <Icon name="check" className="mt-0.5 size-4 shrink-0" />
         <span>{notice}</span>
@@ -160,7 +160,7 @@ export function Message({
 export function StepUpField({ show }: { show?: boolean }) {
   if (!show) return null;
   return (
-    <div className="bg-primary-subtle flex flex-col gap-2 rounded-xs p-3">
+    <div className="bg-band rounded-tile flex flex-col gap-2 p-3">
       <Field
         label="Authenticator code"
         name="stepUpCode"

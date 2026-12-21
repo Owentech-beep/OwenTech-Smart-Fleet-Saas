@@ -39,7 +39,7 @@ export default async function SubcontractorPage({
   // The list's own path and filters, or the plain list: never anywhere else (blueprint §7).
   const back = safeListReturn((await searchParams).from, '/subcontractors');
   return (
-    <div className="max-w-page flex w-full flex-col gap-5 min-[90rem]:gap-6">
+    <div className="max-w-page flex w-full flex-col gap-4 2xl:gap-5">
       <PageHeader
         title={c.name}
         breadcrumb={[{ label: 'Directory' }, { label: 'Subcontractors', href: back }, { label: c.name }]}

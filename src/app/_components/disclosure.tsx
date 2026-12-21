@@ -5,7 +5,7 @@ import { Icon } from './icons';
 import { focusRing } from './styles';
 
 /**
- * A full-width row between rules with a square chevron and a title; the form opens in place under
+ * A full-width row between rules with a chevron and a title; the form opens in place under
  * it. Use it for edit, archive, change availability, record a reading and other occasional actions
  * inside a panel. Adjacent disclosures share one rule. `muted` is for history and other secondary
  * content.
@@ -34,7 +34,7 @@ export function Disclosure({
     >
       <summary
         className={[
-          'text-ui -mx-2 flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xs px-2 py-2',
+          'text-ui -mx-2 flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-inner px-2 py-2',
           'hover:bg-hover pointer-fine:min-h-9 [&::-webkit-details-marker]:hidden',
           muted ? 'text-muted' : 'text-ink',
           focusRing,

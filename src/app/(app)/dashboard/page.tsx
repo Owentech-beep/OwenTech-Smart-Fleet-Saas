@@ -13,23 +13,18 @@ import {
 import { requireTenant } from '@/server/auth/session';
 import { formatInteger } from '@/domain/format';
 import { AVAILABILITY_LABELS } from '@/domain/master-data';
-import { PageHeader, Panel } from '../../_components/frame';
+import { Card, FigureTile, PageHeader } from '../../_components/frame';
 import { Icon, type IconName } from '../../_components/icons';
-import { TextLink } from '../../_components/records';
+import { StatusMark, TextLink, type StatusKind } from '../../_components/records';
 import { focusRing } from '../../_components/styles';
 
 export const metadata: Metadata = { title: 'Dashboard · SmartFleet' };
 
-/** §8.1: a plate means someone must act; marked is notable but known; matte is normal. */
-type Tier = 'critical-plate' | 'signal-plate' | 'critical-mark' | 'warning-mark' | 'matte';
-
-const TIER_CLASS: Record<Tier, string> = {
-  'critical-plate': 'border border-critical-edge bg-critical text-on-critical',
-  'signal-plate': 'border border-signal-edge bg-signal text-on-signal',
-  'critical-mark': 'bg-critical-subtle text-critical-text',
-  'warning-mark': 'bg-warning-subtle text-warning-ink',
-  matte: 'text-muted',
-};
+/** §8.1: an attention pill means someone must act; marked is notable but known; plain is normal. */
+type Tier = Extract<
+  StatusKind,
+  'attention-critical' | 'attention-signal' | 'marked-critical' | 'marked-warning' | 'plain-muted'
+>;
 
 interface AttentionLine {
   key: string;
@@ -66,7 +61,7 @@ function attentionLines(
         lines.push({
           key: `doc-${state}-${subject}`,
           count,
-          tier: state === 'expired' ? 'critical-plate' : 'signal-plate',
+          tier: state === 'expired' ? 'attention-critical' : 'attention-signal',
           icon: state === 'expired' ? 'octagon-x' : 'triangle-alert',
           state: state === 'expired' ? 'Expired' : `Expiring within ${expiring.warningDays} days`,
           what: SUBJECT_WHAT[subject],
@@ -75,7 +70,7 @@ function attentionLines(
       }
     }
   }
-  // Availability as a person set it: known, not an alarm, so marked rather than plated (§8.3).
+  // Availability as a person set it: known, not an alarm, so marked rather than attention (§8.3).
   if (counts.availability) {
     for (const kind of ['vehicle', 'trailer'] as const) {
       const a = counts.availability[kind];
@@ -85,7 +80,7 @@ function attentionLines(
         {
           key: `oos-${kind}`,
           count: a.outOfService,
-          tier: 'critical-mark',
+          tier: 'marked-critical',
           icon: 'circle-slash',
           state: AVAILABILITY_LABELS.out_of_service,
           what: `${noun}, as set on their records`,
@@ -94,7 +89,7 @@ function attentionLines(
         {
           key: `maint-${kind}`,
           count: a.inMaintenance,
-          tier: 'warning-mark',
+          tier: 'marked-warning',
           icon: 'wrench',
           state: AVAILABILITY_LABELS.in_maintenance,
           what: `${noun}, as set on their records`,
@@ -103,7 +98,7 @@ function attentionLines(
       );
     }
   }
-  // Data gaps: matte and last, only for people who can fill them in.
+  // Data gaps: plain and last, only for people who can fill them in.
   if (
     counts.vehiclesWithoutOdometer !== undefined &&
     has('fleet.manage') &&
@@ -112,7 +107,7 @@ function attentionLines(
     lines.push({
       key: 'gap-odometer',
       count: counts.vehiclesWithoutOdometer,
-      tier: 'matte',
+      tier: 'plain-muted',
       icon: 'circle-empty',
       state: 'No data',
       what: 'Vehicles with no odometer reading',
@@ -123,7 +118,7 @@ function attentionLines(
     lines.push({
       key: 'gap-position',
       count: counts.depotsWithoutPosition,
-      tier: 'matte',
+      tier: 'plain-muted',
       icon: 'circle-empty',
       state: 'No data',
       what: 'Depots with no map position',
@@ -136,24 +131,22 @@ function attentionLines(
 function NeedsAttention({ lines }: { lines: AttentionLine[] }) {
   if (!lines.length) return <p className="text-muted">Nothing needs attention.</p>;
   return (
-    <ul className="border-rule divide-rule flex flex-col divide-y border-y">
+    <ul className="divide-rule flex flex-col divide-y">
       {lines.map((l) => (
         <li key={l.key}>
           <Link
             href={l.href}
-            className={`group hover:bg-hover flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 px-2 py-2 transition-[color,background-color,border-color] ${focusRing}`}
+            className={`group hover:bg-hover rounded-inner flex min-h-12 items-center gap-x-4 px-2 py-2 transition-[background-color] ${focusRing}`}
           >
-            <span className="font-data text-figure min-w-10 text-right">{formatInteger(l.count)}</span>
-            <span
-              className={`font-data text-plate inline-flex items-center gap-1 rounded-xs px-1.5 py-0.5 ${TIER_CLASS[l.tier]}`}
-            >
-              <Icon name={l.icon} />
-              {l.state}
+            <span className="text-figure min-w-10 text-right tabular-nums">{formatInteger(l.count)}</span>
+            {/* The pill and the words wrap as one block, so they never run into the chevron. */}
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+              <StatusMark kind={l.tier} icon={l.icon} grounded>
+                {l.state}
+              </StatusMark>
+              <span className="text-ink min-w-0 underline-offset-4 group-hover:underline">{l.what}</span>
             </span>
-            <span className="text-primary min-w-0 flex-1 underline-offset-4 group-hover:underline">
-              {l.what}
-            </span>
-            <Icon name="chevron-right" />
+            <Icon name="chevron-right" className="text-muted size-4 shrink-0" />
           </Link>
         </li>
       ))}
@@ -271,12 +264,13 @@ export default async function DashboardPage() {
         intro="What needs attention today, and how far your company’s set-up has come."
       />
       {showAttention ? (
-        <Panel title="Needs attention">
+        <Card title="Needs attention" icon="triangle-alert">
           <NeedsAttention lines={lines} />
-        </Panel>
+        </Card>
       ) : null}
-      <Panel
+      <Card
         title="Set up your company"
+        icon="list"
         intro="Add the things your work runs on. Trips, shipments and the driver app arrive in the next releases."
       >
         <SetUpSteps steps={steps.filter((s) => s.show)} />
@@ -289,26 +283,21 @@ export default async function DashboardPage() {
             </TextLink>
           </p>
         ) : null}
-      </Panel>
+      </Card>
       {records.length ? (
-        <Panel
+        <Card
           title="Your records"
+          icon="dashboard"
           intro="Active records your company has added. Sample rows aren’t counted."
         >
-          <ul className="grid grid-cols-2 gap-px sm:grid-cols-3 lg:grid-cols-5">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {records.map((x) => (
-              <li key={x.href}>
-                <Link
-                  href={x.href}
-                  className={`hover:bg-hover flex flex-col gap-1 rounded-xs px-2 py-2 transition-[color,background-color,border-color] ${focusRing}`}
-                >
-                  <span className="font-data text-figure">{formatInteger(x.n)}</span>
-                  <span className="text-small text-primary">{x.label}</span>
-                </Link>
+              <li key={x.href} className="flex">
+                <FigureTile inCard href={x.href} label={x.label} figure={formatInteger(x.n)} />
               </li>
             ))}
           </ul>
-        </Panel>
+        </Card>
       ) : null}
     </>
   );

@@ -49,7 +49,7 @@ export default async function DriverPage({
   // The list's own path and filters, or the plain list: never anywhere else (blueprint §7).
   const back = safeListReturn((await searchParams).from, '/drivers');
   return (
-    <div className="max-w-page flex w-full flex-col gap-5 min-[90rem]:gap-6">
+    <div className="max-w-page flex w-full flex-col gap-4 2xl:gap-5">
       <PageHeader
         title={d.fullName}
         breadcrumb={[{ label: 'Directory' }, { label: 'Drivers', href: back }, { label: d.fullName }]}
