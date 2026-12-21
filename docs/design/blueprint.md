@@ -901,7 +901,7 @@ The steel panel is where the post-M12 sign-in story would live; the form never m
 | 9 | **Decided (architect):** permission-gated dashboard lines (§10.6), no attention counts on groups (§10.2), trial line matte until M10 (§8.5). | Product architect |
 | 10 | **Agreed (domain specialist),** with Archived removed from availability, fleet numbers in `ink`, the unfilled plate frame and the expiry wording from `dates.ts` (§8, §9.9). Renaming "Available" is item 13. | Domain specialist |
 | 11 | **Decided (architect):** follow the system. A per-user setting needs a new column, flickers on first paint and can't reach the sign-in screens. Revisit after the pilot. | Product architect |
-| 12 | An Impeccable `PRODUCT.md` at the repo root, from a short interview with Owen, so later critique and audit runs use confirmed product facts. | Lead agent and Owen |
+| 12 | **Done 21 Dec 2026:** `PRODUCT.md` at the repo root, from an interview with Owen, so critique and audit runs use confirmed product facts. | Lead agent and Owen |
 | 13 | **Decided (Owen):** "Available" becomes "Operational" (§8.3, §16 row 11). | Owen |
 | 14 | **Decided (Owen):** superlinks split into front and rear trailers like interlinks (§16 row 12). | Owen |
 | 15 | **Decided (Owen):** full access continues after a trial ends until billing exists (§16 row 13). | Owen |

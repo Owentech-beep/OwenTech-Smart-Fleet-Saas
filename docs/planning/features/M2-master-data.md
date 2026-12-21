@@ -189,4 +189,4 @@ Built as planned by one agent. `npm run check`: 18 test files, 215 tests passing
 **Not done or left for later:**
 - PDFs keep their own metadata, because stripping it needs a PDF library.
 - The upload form is tested at the data layer, not end to end, since the e2e build has uploads off.
-- An Owen-run `/review-tenant-security` is still needed before M2 closes.
+- `/review-tenant-security` run by Owen on 21 Dec 2026 over M2 and D1 (bd532d3..3c5724e): all 11 checks pass or do not apply; isolation suite 36/36 passed. Not yet audited: viewing a driver's email and notes (only scan downloads are). Revisit with the POPIA review.
