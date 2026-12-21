@@ -82,6 +82,19 @@ Where the reviews disagreed with the PRD or with each other, I decided as follow
 - **The design blueprint is approved** as the D1 build spec.
 - **Operations alerting with n8n:** Owen gets an email when something breaks, from the first hosted deploy; and M10's platform admin view grows into an operations console (doc 02).
 
+### Answered 21 Dec 2026 (design critique of the built D1 screens)
+
+- **The design direction moves to Owen's reference image** (the one D14 already pointed at): soft rounded cards on a light canvas, a left icon rail, big calm figures, one hero visual per overview and detail screen. This replaces direction B's look; a new blueprint follows for approval. Every slot holds recorded data or an honest No data / Sample state (`CLAUDE.md` rule 2).
+- **Orange returns** as the brand and "where you are" colour (active navigation, selected card, hero accent). It never marks a status and never carries small text.
+- **Primary buttons are near-black ink**, as in the reference.
+- **The hero is a 2D drawing first** (truck-tractor and trailer now; the container on its trailer from M3). The 3D view follows as its own step once a model and its licence are approved (D14's guardrails apply).
+- **The map shows recorded pins without map tiles** until Owen approves a tile provider (rule 9).
+- **The revised blueprint is approved** as the build spec for the redesign (`docs/design/blueprint.md`, 21 Dec revision), built in the order of its §14.2.
+- **Font:** chosen by Owen from a side-by-side render of Geist and Manrope in the first build slice.
+- **Demo companies may load labelled sample records** ("Load sample fleet": `is_sample` rows with the Sample pill and page band). Dashboard figures don't count them ("0 on record · 8 sample").
+- **The mark:** the tile in orange, the wordmark in ink.
+- **Taken as recommended:** global search stays a reserved, empty slot until after M3; 3D models are authored in-house from the 2D drawings (CC0 as second choice).
+
 ### Still open
 
 | # | Question | Recommendation | Blocks |

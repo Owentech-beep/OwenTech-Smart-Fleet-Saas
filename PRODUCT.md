@@ -41,7 +41,8 @@ SmartFleet runs the daily work of a small or mid-sized South African haulier in 
 
 - Name: **SmartFleet by OwenTech**.
 - **The quality bar Owen set** (references for the feel to reach, not looks to copy): Linear; Vercel, Arc and Raycast; Samsara and Motive.
-- **Must never feel like:** a generic AI SaaS template (purple gradients, rounded cards everywhere, emoji icons); an old ERP or government system (grey forms, tiny tables); a sci-fi cockpit (neon HUD, glowing maps, fake radar); something toy-like or playful (bubbly illustrations, cartoon trucks).
+- **The target look (Owen, 21 Dec 2026):** the reference image on Owen's machine (git-ignored): a light, calm console of soft rounded cards with a left icon rail, big calm figures, one orange accent and one hero visual per screen. Take its material, layout and hero-identifier idea; fill every slot with recorded data. Never copy its name, logo or invented metrics.
+- **Must never feel like:** a generic AI SaaS template (purple gradients, glassmorphism, invented metrics such as unexplained health percentages, emoji icons); an old ERP or government system (grey forms, tiny tables); a sci-fi cockpit (neon HUD, glowing maps, fake radar); something toy-like or playful (bubbly illustrations, cartoon trucks).
 - Voice: plain, sentence case, short and direct.
 
 ## Evidence on Hand

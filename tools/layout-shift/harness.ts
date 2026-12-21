@@ -679,7 +679,69 @@ function report(results: Result[]): string {
   return lines.join('\n');
 }
 
+/**
+ * `serve`: seed the test companies, screenshot the key screens at the four review widths into
+ * out/design/screens/, then keep the app running (http://localhost:3100) with the saved sessions
+ * in out/layout-shift/state/ until out/layout-shift/stop exists. For design reviews of real pages.
+ */
+async function serve() {
+  const SHOTS = path.resolve('out/design/screens');
+  const STOP = path.join(OUT, 'stop');
+  fs.rmSync(SHOTS, { recursive: true, force: true });
+  fs.mkdirSync(SHOTS, { recursive: true });
+  fs.rmSync(STOP, { force: true });
+  const teardown = await globalSetup();
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    console.log('Seeding test companies…');
+    const s = await seed(browser);
+    fs.writeFileSync(path.join(STATE, 'urls.json'), JSON.stringify(pages(s), null, 2));
+    const keep = new Set([
+      'sign-in',
+      'sign-up',
+      'account-mfa',
+      'dashboard',
+      'vehicles',
+      'vehicle',
+      'vehicle-new',
+      'trailers',
+      'drivers',
+      'driver',
+      'customers',
+      'locations',
+      'location',
+      'location-new',
+      'fleet-documents',
+      'fleet-import',
+      'settings-members',
+      'settings-audit',
+    ]);
+    for (const job of pages(s).filter((j) => keep.has(j.name)))
+      for (const width of [390, 768, 1024, 1440]) {
+        const context = await browser.newContext({
+          viewport: { width, height: 900 },
+          isMobile: width < 1024,
+          hasTouch: width < 1024,
+          storageState: job.state ? path.join(STATE, `${job.state}.json`) : undefined,
+        });
+        const page = await context.newPage();
+        await page.goto(BASE + job.url, { waitUntil: 'networkidle' });
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: path.join(SHOTS, `${job.name}-${width}.png`), fullPage: true });
+        await context.close();
+      }
+    console.log(`Screens in ${SHOTS}`);
+    console.log(`READY ${BASE} · sessions in ${STATE} · create ${STOP} to stop`);
+    while (!fs.existsSync(STOP)) await new Promise((r) => setTimeout(r, 2000));
+  } finally {
+    await browser.close();
+    await teardown();
+    fs.rmSync(STOP, { force: true });
+  }
+}
+
 async function main() {
+  if (LABEL === 'serve') return serve();
   fs.rmSync(RUN, { recursive: true, force: true });
   fs.mkdirSync(RUN, { recursive: true });
   const teardown = await globalSetup();
