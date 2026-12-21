@@ -100,7 +100,6 @@ function Steps({ confirm, error }: { confirm: (fd: FormData) => void; error?: st
         </p>
         <CopyButton text={started.secret} label="Copy key" />
       </section>
-      <Message error={error} />
       <Field
         label="6-digit code from the app"
         name="code"
@@ -110,6 +109,7 @@ function Steps({ confirm, error }: { confirm: (fd: FormData) => void; error?: st
         required
       />
       <SubmitButton pending="Checking…">Turn on</SubmitButton>
+      <Message error={error} />
     </form>
   );
 }

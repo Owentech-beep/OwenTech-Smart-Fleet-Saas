@@ -39,28 +39,6 @@ export function InviteForm({ roles }: { roles: RoleChoice[] }) {
     : '';
   return (
     <div className="flex flex-col gap-4">
-      {state.link ? (
-        <div className="border-rule flex flex-col items-start gap-3 rounded-sm border p-4" role="status">
-          <p className="max-w-read">
-            Send this link to <strong className="font-semibold break-all">{state.invitedEmail}</strong>.
-            Anyone with it can join as that person, so send it only to them.
-          </p>
-          <code className="bg-band text-ink font-data text-data block w-full rounded-xs px-3 py-2 break-all select-all">
-            {fullLink}
-          </code>
-          <button
-            type="button"
-            className={buttonClass('secondary')}
-            onClick={async () => {
-              await navigator.clipboard.writeText(fullLink);
-              setCopied(true);
-            }}
-          >
-            <Icon name={copied ? 'check' : 'copy'} />
-            {copied ? 'Copied' : 'Copy link'}
-          </button>
-        </div>
-      ) : null}
       <form action={action} className="grid gap-4 sm:grid-cols-[1fr_14rem_auto] sm:items-end">
         <Field
           label="Email"
@@ -92,6 +70,33 @@ export function InviteForm({ roles }: { roles: RoleChoice[] }) {
           <Message error={state.error} />
         </div>
       </form>
+      {/* The new link appears under the form, so it never pushes the button just pressed. */}
+      {state.link ? (
+        <div className="border-rule flex flex-col items-start gap-3 rounded-sm border p-4" role="status">
+          <p className="max-w-read">
+            Send this link to <strong className="font-semibold break-all">{state.invitedEmail}</strong>.
+            Anyone with it can join as that person, so send it only to them.
+          </p>
+          <code className="bg-band text-ink font-data text-data block w-full rounded-xs px-3 py-2 break-all select-all">
+            {fullLink}
+          </code>
+          <button
+            type="button"
+            className={buttonClass('secondary')}
+            onClick={async () => {
+              await navigator.clipboard.writeText(fullLink);
+              setCopied(true);
+            }}
+          >
+            <Icon name={copied ? 'check' : 'copy'} />
+            {/* Both labels share one cell, so the button keeps the wider one's width. */}
+            <span className="grid">
+              <span className={`col-start-1 row-start-1 ${copied ? 'invisible' : ''}`}>Copy link</span>
+              <span className={`col-start-1 row-start-1 ${copied ? '' : 'invisible'}`}>Copied</span>
+            </span>
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -191,7 +196,6 @@ export function MemberRow({
               actions stay in the audit log.
             </p>
             <StepUpField show={removeState.stepUp} />
-            <Message error={removeState.error} />
             <div className="flex flex-wrap items-center gap-2">
               <SubmitButton pending="Removing…" variant="danger">
                 Remove {member.name.split(' ')[0]}
@@ -200,6 +204,7 @@ export function MemberRow({
                 Keep
               </button>
             </div>
+            <Message error={removeState.error} />
           </form>
         ) : (
           <button

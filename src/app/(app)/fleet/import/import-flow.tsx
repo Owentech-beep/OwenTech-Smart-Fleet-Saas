@@ -126,10 +126,10 @@ export function ImportFlow({
               Nothing is saved when you check it.
             </span>
           </div>
-          <Message error={previewState.error} />
           <SubmitButton pending="Checking…" variant="secondary">
             Check file
           </SubmitButton>
+          <Message error={previewState.error} />
         </form>
       </section>
 
@@ -233,10 +233,10 @@ export function ImportFlow({
               <input type="hidden" name="fileName" value={preview.fileName} />
               <input type="hidden" name="idempotencyKey" value={preview.idempotencyKey} />
               <input type="hidden" name="text" value={previewState.text ?? ''} />
-              <Message error={committed.error} />
               <SubmitButton pending="Importing…">
                 Import {preview.validRows} {preview.validRows === 1 ? 'row' : 'rows'}
               </SubmitButton>
+              <Message error={committed.error} />
             </form>
           ) : (
             <p className="text-muted">No rows can be imported yet. Fix the file and check it again.</p>

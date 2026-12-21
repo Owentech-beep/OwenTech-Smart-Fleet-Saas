@@ -10,7 +10,6 @@ export function AcceptNewAccountForm({ link, email }: { link: string; email: str
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="link" value={link} />
       <input type="hidden" name="username" autoComplete="username" value={email} readOnly />
-      <Message error={state.error} />
       <Field
         label="Your name"
         name="name"
@@ -29,6 +28,7 @@ export function AcceptNewAccountForm({ link, email }: { link: string; email: str
         hint="At least 12 characters. A short sentence works well."
       />
       <SubmitButton pending="Joining…">Join company</SubmitButton>
+      <Message error={state.error} />
     </form>
   );
 }
@@ -38,8 +38,8 @@ export function AcceptAsUserForm({ link }: { link: string }) {
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="link" value={link} />
-      <Message error={state.error} />
       <SubmitButton pending="Joining…">Join company</SubmitButton>
+      <Message error={state.error} />
     </form>
   );
 }

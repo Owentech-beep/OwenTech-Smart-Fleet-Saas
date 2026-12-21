@@ -38,7 +38,6 @@ export function OrganisationForm({
           Times in SmartFleet are shown in this zone. They&apos;re stored in UTC.
         </p>
       </fieldset>
-      <Message error={state.error} notice={state.notice} />
       {canEdit ? (
         <SubmitButton pending="Saving…">Save</SubmitButton>
       ) : (
@@ -47,6 +46,7 @@ export function OrganisationForm({
           Only an Owner or Admin can change these.
         </p>
       )}
+      <Message error={state.error} notice={state.notice} />
     </form>
   );
 }

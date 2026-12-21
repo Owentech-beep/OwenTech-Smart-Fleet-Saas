@@ -16,7 +16,6 @@ export function VerifyForm({ next }: { next: string }) {
     <>
       <form action={action} className="flex flex-col gap-4">
         <input type="hidden" name="next" value={next} />
-        <Message error={state.error} />
         <Field
           key={recovery ? 'recovery' : 'code'}
           label={recovery ? 'Recovery code' : 'Code'}
@@ -33,6 +32,7 @@ export function VerifyForm({ next }: { next: string }) {
           }
         />
         <SubmitButton pending="Checking…">Continue</SubmitButton>
+        <Message error={state.error} />
       </form>
       {/* The two quiet actions sit together as a pair, under the form. */}
       <div className="-mt-2 flex flex-col">

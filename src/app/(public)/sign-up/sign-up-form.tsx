@@ -9,7 +9,6 @@ export function SignUpForm() {
   const [state, action] = useActionState(signUpAction, {});
   return (
     <form action={action} className="flex flex-col gap-4">
-      <Message error={state.error} />
       <Field
         label="Your name"
         name="name"
@@ -45,6 +44,7 @@ export function SignUpForm() {
         hint="At least 12 characters. A short sentence works well."
       />
       <SubmitButton pending="Creating your workspace…">Create workspace</SubmitButton>
+      <Message error={state.error} />
       <p className={finePrint}>
         Next you’ll set up an authenticator app. Owners and Admins need one to protect the company’s data.
       </p>

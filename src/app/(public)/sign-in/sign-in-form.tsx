@@ -10,8 +10,6 @@ export function SignInForm({ next }: { next: string }) {
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
-      {/* One generic message for a wrong email or password, so it never says which accounts exist. */}
-      <Message error={state.error} />
       <Field
         label="Email"
         name="email"
@@ -22,6 +20,8 @@ export function SignInForm({ next }: { next: string }) {
       />
       <PasswordField label="Password" name="password" autoComplete="current-password" required />
       <SubmitButton pending="Signing in…">Sign in</SubmitButton>
+      {/* One generic message for a wrong email or password, so it never says which accounts exist. */}
+      <Message error={state.error} />
       <p className={finePrint}>
         Forgotten your password? Ask an Owner or Admin in your company. Password reset by email arrives when
         email sending is switched on.

@@ -126,13 +126,25 @@ export function ActionForm({
             </ul>
           </div>
         ) : null}
-        {/* With field errors, focus goes to the summary or the first invalid field, which reads its
-            own error; the form-level message then stays silent so nothing is announced twice. */}
-        <Message
-          error={showSummary ? undefined : state.error}
-          notice={state.notice}
-          announce={fieldErrors.length === 0}
-        />
+        {children}
+        {/* The result lands beside the button that asked for it, never above the form: a message
+            that arrives a second after the click must not push the fields or the button the pointer
+            is on. Beside the button where it fits, so the row keeps its height; below it otherwise. */}
+        <div className="flex flex-wrap items-center gap-3">
+          <SubmitButton pending={pending} variant={variant ?? toneToVariant(tone)}>
+            {submit}
+          </SubmitButton>
+          {footer}
+          <div className="min-w-0 flex-1 basis-60 empty:hidden">
+            {/* With field errors, focus goes to the summary or the first invalid field, which reads
+                its own error; the form-level message then stays silent so nothing is announced twice. */}
+            <Message
+              error={showSummary ? undefined : state.error}
+              notice={state.notice}
+              announce={fieldErrors.length === 0}
+            />
+          </div>
+        </div>
         {state.warnings?.length ? (
           <ul
             role="status"
@@ -146,13 +158,6 @@ export function ActionForm({
             ))}
           </ul>
         ) : null}
-        {children}
-        <div className="flex flex-wrap items-center gap-3">
-          <SubmitButton pending={pending} variant={variant ?? toneToVariant(tone)}>
-            {submit}
-          </SubmitButton>
-          {footer}
-        </div>
       </form>
     </FormState.Provider>
   );

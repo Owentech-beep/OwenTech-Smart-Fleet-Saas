@@ -81,7 +81,11 @@ export function AuthFrame({
         {/* Keeps the sentence centred between the mark and the bottom edge. */}
         <span aria-hidden="true" />
       </aside>
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-10 sm:px-6">
+      {/* "The form never moves" (§12). The panel's top is set from the viewport, not centred on the
+          panel's own height: centring would move the fields and the button whenever an error grows
+          the panel. 50svh − 18rem sits a typical panel near the middle; svh doesn't change as a
+          phone's toolbar hides. */}
+      <main className="flex min-h-dvh flex-col items-center gap-6 px-4 pt-[max(2.5rem,calc(50svh-18rem))] pb-10 sm:px-6">
         <div className="w-full max-w-auth lg:hidden">
           <Wordmark className="text-ink pointer-coarse:min-h-11" />
         </div>

@@ -26,8 +26,8 @@ export function PasswordForm({ email }: { email: string }) {
         hint="At least 12 characters."
       />
       <Field label="New password again" name="confirm" type="password" autoComplete="new-password" required />
-      <Message error={state.error} notice={state.notice} />
       <SubmitButton pending="Changing…">Change password</SubmitButton>
+      <Message error={state.error} notice={state.notice} />
     </form>
   );
 }
@@ -36,10 +36,10 @@ export function SignOutOthersButton() {
   const [state, action] = useActionState(signOutOthersAction, {});
   return (
     <form action={action} className="flex flex-col items-start gap-3">
-      <Message error={state.error} notice={state.notice} />
       <SubmitButton pending="Signing out…" variant="secondary">
         Sign out all other devices
       </SubmitButton>
+      <Message error={state.error} notice={state.notice} />
     </form>
   );
 }
