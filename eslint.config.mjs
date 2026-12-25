@@ -16,6 +16,10 @@ export default defineConfig([
     'prototype/**',
     'db/migrations/**',
     'next-env.d.ts',
+    'website/public/**',
+    'website/dist/**',
+    'website/.taste-skill/**',
+    'website/shots/**',
   ]),
   {
     // Application code may reach the database only through the data layer's public index.

@@ -1,0 +1,723 @@
+/* SmartFleet's own colours and faces over the kit (assets/), and what sits inside the product pictures. */
+@font-face {
+  font-family: 'Geist';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('fonts/geist.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plex Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/plex-condensed-600.woff2') format('woff2');
+}
+:root {
+  --p-bg: #f3f3f1;
+  --p-surface: #ffffff;
+  --p-ink: #1a1a17;
+  --p-muted: #5c5b56;
+  --p-accent: #c2410c;
+  --p-accent-ink: #ffffff;
+  --p-action: #1a1a17;
+  --p-action-ink: #ffffff;
+  --p-inv-bg: #0d1424;
+  --p-inv-surface: #1a2338;
+  --p-inv-ink: #f3f3f1;
+  --p-inv-muted: #a9b0c0;
+  --p-inv-accent: #f26a21;
+  --p-inv-accent-ink: #1a1a17;
+  --p-inv-action: #f3f3f1;
+  --p-inv-action-ink: #1a1a17;
+  --font-display: 'Geist', system-ui, sans-serif;
+  --font-text: 'Geist', system-ui, sans-serif;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+  --brand: #f26a21;
+  --tray: #dedbd2;
+  --t-h2: clamp(32px, 2.9vw + 14px, 60px);
+  --t-lead: 20px;
+}
+.logo-mark {
+  width: 28px;
+  height: 28px;
+  margin-right: 10px;
+}
+
+/* A product screen in its tray or card: always whole, with the ground showing on every side. */
+.tray {
+  background: var(--tray);
+  border: 0;
+  padding: 0;
+}
+.tray .stage {
+  background: none;
+}
+.screen {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgb(26 26 23 / 0.06),
+    0 18px 40px -24px rgb(26 26 23 / 0.45);
+}
+.stage > .whole {
+  position: absolute;
+  inset: 32px;
+  display: grid;
+  place-items: center;
+}
+.whole > picture {
+  display: contents;
+}
+.whole img.screen {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+}
+.tray__tag,
+.frame.tray > .tray__tag {
+  position: absolute;
+  z-index: 2;
+  left: 32px;
+  top: 14px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--p-ink);
+}
+
+/* The film. Without it (no script, or reduced motion) the stage is the first still under the opening
+   words, then the three questions and the dashboard, one after the other. */
+.story {
+  position: relative;
+  --on: #fff;
+}
+.story__stage {
+  position: relative;
+  overflow: clip;
+}
+.story__still img,
+.story__film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100svh;
+  object-fit: cover;
+  object-position: 30% 50%;
+}
+.story__film {
+  display: none;
+}
+.story__shade,
+.story__veil {
+  position: absolute;
+  inset: 0;
+  height: 100svh;
+  pointer-events: none;
+}
+.story__shade {
+  background: linear-gradient(0deg, rgb(7 10 20 / 0.62), transparent 34%);
+}
+.story__shade::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--side, 1);
+  background: linear-gradient(90deg, rgb(7 12 26 / 0.7), rgb(7 12 26 / 0.26) 42%, transparent 62%);
+}
+.story__veil {
+  background: var(--p-bg);
+  opacity: 0;
+}
+.story__hero {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  height: 100svh;
+  padding-top: var(--nav);
+  color: var(--on);
+}
+.story__hero h1 {
+  max-width: 9.5ch;
+  font-size: clamp(44px, 6.6vw, 118px);
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+}
+.story__lead {
+  max-width: 37ch;
+  margin-top: 28px;
+  font-size: 20px;
+  line-height: 1.5;
+  color: #e6e9f1;
+}
+.story__hero .btn-row {
+  margin-top: 36px;
+}
+.story__hero .btn--primary {
+  --action: #fff;
+  --action-ink: #1a1a17;
+  background: #fff;
+  color: #1a1a17;
+}
+.story__hero .btn.btn--secondary,
+.story__hero .btn.btn--secondary:hover {
+  background: rgb(30 40 66 / 0.85) !important;
+  color: #fff;
+}
+.story__hero .btn.btn--secondary:hover {
+  background: rgb(52 64 98 / 0.95) !important;
+}
+.story__cue {
+  position: absolute;
+  bottom: 40px;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #d5dae6;
+}
+.story__cue svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.story__beats {
+  display: grid;
+  gap: var(--s-6);
+  padding-block: 72px 24px;
+}
+.story__beat h2 {
+  font-size: clamp(30px, 3vw + 14px, 64px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.story__beat p {
+  margin-top: 14px;
+  font-size: 20px;
+  line-height: 1.45;
+}
+.story__screen {
+  position: relative;
+  z-index: 3;
+  width: min(1240px, 88vw);
+  margin: 48px auto 96px;
+}
+.story__tag {
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.story__screen .screen {
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 1px rgb(26 26 23 / 0.07),
+    0 60px 120px -40px rgb(38 30 60 / 0.45),
+    0 24px 48px -24px rgb(38 30 60 / 0.3);
+}
+.story__bar {
+  display: none;
+}
+
+.film .story {
+  height: 700vh;
+}
+.film .story__stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+.film .story__film {
+  display: block;
+  opacity: 0;
+}
+.film .story__film[data-on] {
+  opacity: 1;
+}
+.film .story__cue {
+  display: flex;
+}
+.film .story__hero,
+.film .story__beat,
+.film .story__screen {
+  will-change: transform, opacity;
+}
+.film .story__beats {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  padding: 0;
+  pointer-events: none;
+}
+.film .story__beat {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 52px;
+  color: var(--on);
+  opacity: 0;
+}
+.film .story__beat--day {
+  bottom: auto;
+  top: calc(var(--nav) + 48px);
+  color: var(--p-ink);
+}
+.film .story__screen {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--nav) + (100svh - var(--nav)) / 2);
+  width: min(1320px, 90vw, (100svh - var(--nav) - 104px) * 2.2);
+  margin: 0 auto;
+  translate: 0 -50%;
+  opacity: 0;
+  transform-origin: 50% 0;
+}
+.film .story__bar {
+  display: block;
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+}
+.story__bar i {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+@media (max-width: 639px), (max-aspect-ratio: 9/10) {
+  .story__hero {
+    justify-content: flex-start;
+    padding-top: calc(var(--nav) + 40px);
+  }
+  .story__lead {
+    margin-top: 18px;
+    font-size: 17px;
+  }
+  .story__hero .btn-row {
+    margin-top: 24px;
+  }
+  .story__cue {
+    bottom: 24px;
+  }
+  .story__shade {
+    background: linear-gradient(180deg, rgb(7 12 26 / 0.7), rgb(7 12 26 / 0.34) 30%, transparent 55%);
+  }
+  .story__shade::before {
+    background: linear-gradient(180deg, rgb(7 12 26 / 0.4), transparent 60%);
+  }
+  .film .story {
+    height: 560vh;
+  }
+  .film .story__beat,
+  .film .story__beat--day {
+    bottom: auto;
+    top: calc(var(--nav) + 40px);
+  }
+  .story__beat h2 {
+    font-size: clamp(36px, 7vw, 60px);
+  }
+  .story__beat p {
+    font-size: 17px;
+  }
+}
+@media (max-width: 639px) {
+  .story__hero .btn.btn--secondary {
+    display: none;
+  }
+  .film .story__screen {
+    width: min(86vw, (100svh - var(--nav) - 96px) * 0.71);
+  }
+}
+
+/* over the film the bar is clear glass on the night; the page's own bar comes back with the day */
+.nav {
+  transition:
+    background-color 400ms var(--ease),
+    border-color 400ms var(--ease),
+    color 400ms var(--ease);
+}
+.film .nav--film:not(.is-open),
+.nav--day:not(.is-open) {
+  background: transparent;
+  border-color: transparent;
+}
+.film .nav--film {
+  --bg: var(--p-inv-bg);
+  --ink: #fff;
+  --muted: var(--p-inv-muted);
+  --action: #fff;
+  --action-ink: #1a1a17;
+  --line: rgb(255 255 255 / 0.16);
+  --line-strong: rgb(255 255 255 / 0.3);
+}
+.film .nav--film .nav__menu {
+  --bg: var(--p-bg);
+  --ink: var(--p-ink);
+  --muted: var(--p-muted);
+  --action: var(--p-action);
+  --line: color-mix(in oklab, var(--p-ink) 11%, transparent);
+  color: var(--p-ink);
+}
+
+/* the trays stand on skies from the same film */
+.tray--dusk {
+  background: url('img/sky-dusk.webp') center / cover;
+}
+.frame.tray.tray--dusk > .tray__tag {
+  color: #fff;
+}
+.tray--gold {
+  background: url('img/sky-gold.webp') center / cover;
+}
+.tray--day {
+  background: url('img/sky-day.webp') center / cover;
+}
+
+/* one vehicle, across the page */
+#records .stage > .whole {
+  inset: 44px 32px 32px;
+}
+
+/* three import steps, two access cards */
+#import .panel {
+  --p-h: 412px;
+  background: url('img/sky-gold.webp') center / cover;
+}
+#import .stage > .whole {
+  inset: 24px;
+}
+.sheet {
+  display: table;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fff;
+  font-size: 14px;
+  line-height: 20px;
+  overflow: hidden;
+}
+.sheet :is(th, td):last-child {
+  border-right: 0;
+}
+.sheet tr:last-child td {
+  border-bottom: 0;
+}
+.sheet :is(th, td) {
+  height: 45px;
+  padding: 0 12px;
+  border-right: 1px solid #e4e2dc;
+  border-bottom: 1px solid #e4e2dc;
+  text-align: left;
+  white-space: nowrap;
+  font-weight: 400;
+}
+.sheet thead :is(th, td) {
+  font-weight: 500;
+  background: #f5f5f3;
+}
+.sheet td:first-child {
+  width: 36px;
+  padding: 0;
+  text-align: center;
+  color: var(--muted);
+  background: #f5f5f3;
+}
+#access .section-head > h2 {
+  max-width: min(100%, 26ch) !important;
+}
+#access .section-head {
+  max-width: none;
+}
+#access .panel {
+  --p-h: 330px;
+  background: linear-gradient(#232c44, #3b3350);
+}
+#access .stage > .whole {
+  inset: 24px 32px;
+}
+
+/* the map: outline and labels take the page's own face */
+.tray--map .sa-map {
+  width: calc(100% - 48px);
+  height: auto;
+  overflow: visible;
+}
+.sa-map path {
+  fill: #f7f6f3;
+  stroke: #a9a8a1;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.sa-map rect {
+  fill: var(--brand);
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.sa-map text {
+  font: 500 18px/1 var(--font-text);
+  fill: var(--p-ink);
+}
+.sa-map .sa-map__note {
+  font-size: 14px;
+  font-weight: 400;
+  fill: var(--p-muted);
+}
+
+.facts li {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.facts li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* a small laptop: narrower cards, so shorter pictures */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  #import .panel {
+    --p-h: 330px;
+  }
+  #import .sheet :is(th, td) {
+    height: 35px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  #access .panel {
+    --p-h: 270px;
+  }
+  #import .card:last-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    column-gap: var(--grid-gap, 24px);
+  }
+  #import .card:last-child > :not(.panel) {
+    grid-column: 1;
+  }
+  #import .card:last-child > .panel {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
+}
+
+/* tablets and phones: each card is as tall as its picture */
+@media (max-width: 1023px) {
+  .tray:not(.tray--map),
+  :is(#import, #access) .panel {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  #records .tray,
+  #documents .tray {
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+  #documents .fill:not(.tray) {
+    flex: 1 0 auto;
+  }
+  :is(.tray, .panel) > .stage {
+    position: relative;
+    width: 100%;
+    height: auto;
+  }
+  .stage > .whole,
+  #import .stage > .whole,
+  #access .stage > .whole {
+    position: static;
+    padding: 24px;
+  }
+  #records .stage > .whole {
+    position: static;
+    padding: 44px 24px 24px;
+  }
+  .whole img.screen {
+    width: 100%;
+    max-height: none;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  #records .whole img.screen,
+  #documents .whole img.screen {
+    width: min(100%, 560px);
+  }
+  #import .grid,
+  #access .grid {
+    row-gap: var(--s-6);
+  }
+  #access .grid > .card {
+    grid-column: 1 / -1;
+  }
+  #access .whole img.screen {
+    width: min(100%, 600px);
+  }
+  #import .card {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--s-5);
+  }
+  #import .card > :not(.panel) {
+    grid-column: 1;
+  }
+  #import .card > .panel {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
+  .sheet__blank {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .frame.tray > .tray__tag {
+    left: 16px;
+    top: 10px;
+  }
+  .stage > .whole,
+  #import .stage > .whole,
+  #access .stage > .whole {
+    padding: 16px;
+  }
+  #records .stage > .whole {
+    padding: 40px 16px 16px;
+  }
+  .sheet {
+    font-size: 13px;
+  }
+  .sheet :is(th, td) {
+    height: 38px;
+    padding: 0 10px;
+  }
+  .sheet__blank {
+    display: none;
+  }
+  #places .fill,
+  #documents .fill {
+    flex: 1 0 auto;
+  }
+  .tray--map .sa-map {
+    width: calc(100% - 24px);
+  }
+  .sa-map rect {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(1.5);
+  }
+  .sa-map text {
+    font-size: 30px;
+  }
+  .sa-map .sa-map__note {
+    display: none;
+  }
+  .close--type > .section-head {
+    order: 1;
+  }
+  .close--type > .close__truck {
+    position: static;
+    order: 2;
+    align-self: flex-end;
+    width: 210px;
+    margin: calc(-1 * var(--s-4)) 28px calc(-1 * var(--s-6)) 0;
+  }
+  .close--type > .btn {
+    order: 3;
+  }
+}
+
+/* the smallest phones: the bar keeps the name and the menu; the hero's button says the same */
+@media (max-width: 359px) {
+  .nav:not(.is-open) .nav__actions {
+    display: none;
+  }
+}
+
+/* the close: the open road, first thing in the morning */
+.finale {
+  position: relative;
+  display: grid;
+  min-height: 100svh;
+  overflow: clip;
+  background: #cdb491;
+}
+.finale__still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 40% 100%;
+  transform: scale(1.1);
+}
+.finale__text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: start;
+  padding-top: calc(var(--nav) + 9svh);
+  text-align: center;
+  color: var(--p-ink);
+}
+.finale__text h2 {
+  max-width: 13ch;
+  font-size: clamp(44px, 6vw, 104px);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.finale__text p {
+  margin-top: 20px;
+  font-size: 20px;
+  line-height: 1.5;
+}
+.finale__text .btn {
+  margin-top: 28px;
+}
+@media (max-width: 639px) {
+  #places .tray--map {
+    min-height: 330px;
+  }
+  .finale__text h2 {
+    font-size: 40px;
+  }
+}
+@media (max-width: 379px) {
+  .sheet {
+    font-size: 11px;
+  }
+  .sheet :is(th, td) {
+    padding: 0 6px;
+  }
+  .sheet td:first-child {
+    width: 24px;
+  }
+}

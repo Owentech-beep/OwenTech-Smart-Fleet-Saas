@@ -6,3 +6,6 @@ prototype
 package-lock.json
 *.md
 .pgdata
+website/public/assets
+website/src/partials
+website/public/vendor

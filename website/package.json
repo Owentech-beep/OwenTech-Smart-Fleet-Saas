@@ -1,0 +1,13 @@
+{
+  "name": "smartfleet-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "release": "node build.mjs --release",
+    "preview": "node build.mjs && node preview.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

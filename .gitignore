@@ -50,3 +50,7 @@ Thumbs.db
 
 # Real operator data and photos for design work (pilot material): never committed.
 /private/
+
+# Public website: local checks and screenshots (its dist/ is covered above)
+/website/.taste-skill/
+/website/shots/
