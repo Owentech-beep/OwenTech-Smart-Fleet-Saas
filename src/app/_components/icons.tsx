@@ -150,6 +150,8 @@ const PATHS = {
       <path d="M8 4.75V8l2.25 1.5" />
     </>
   ),
+  /** Odometer. */
+  gauge: <path d="M3.1 12.5a6.25 6.25 0 1 1 9.8 0M8 9.25l2.75-3M4.75 8.5h.01M8 5h.01" />,
   // Location kinds on the schematic map (§9.15): one shape per kind, so kinds survive greyscale.
   warehouse: <path d="M1.5 6.5L8 2.5l6.5 4v8h-13zM5 14.5V9.5h6v5M5 12h6" />,
   container: <path d="M1.5 4h13v8.5h-13zM5.5 4v8.5M8 4v8.5M10.5 4v8.5" />,

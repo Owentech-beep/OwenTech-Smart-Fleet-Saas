@@ -5,17 +5,13 @@ import { requireTenant } from '@/server/auth/session';
 import { safeListReturn } from '@/server/auth/safe-next';
 import { formatInteger } from '@/domain/format';
 import { formatPhone } from '@/domain/identifiers';
-import { Forbidden, PageHeader, Panel } from '../../../_components/frame';
+import { TwoZones, Zone } from '../../../_components/bento';
+import { DetailRows, JumpLink, MoreMenu } from '../../../_components/detail';
+import { Card, FigureTile, Forbidden, PageHeader } from '../../../_components/frame';
 import { formatDate } from '../../../_components/format';
-import {
-  ArchivedNotice,
-  Details,
-  Disclosure,
-  RecordStatus,
-  SampleBanner,
-  TextLink,
-} from '../../../_components/records';
+import { ArchivedNotice, Disclosure, RecordStatus, SampleBanner } from '../../../_components/records';
 import { ArchiveForm, SubcontractorForm } from '../../_master/forms';
+import { ARCHIVE_ID, EDIT_DETAILS_ID } from '../../_master/ids';
 import { found, type SearchParams } from '../../_master/parts';
 
 export const metadata: Metadata = { title: 'Subcontractor · SmartFleet' };
@@ -46,7 +42,14 @@ export default async function SubcontractorPage({
         status={<RecordStatus archived={archived} />}
         intro={c.companyNumber ? `Company number ${c.companyNumber}` : undefined}
       >
-        <TextLink href={back}>Back to subcontractors</TextLink>
+        {canManage && !archived ? (
+          <div className="flex items-center gap-3 max-sm:[&>*:first-child]:flex-1">
+            <JumpLink to={EDIT_DETAILS_ID} variant="secondary">
+              Edit details
+            </JumpLink>
+            <MoreMenu items={[{ to: ARCHIVE_ID, label: 'Archive subcontractor', icon: 'archive' }]} />
+          </div>
+        ) : null}
       </PageHeader>
       <SampleBanner show={c.isSample} />
       {archived ? (
@@ -56,45 +59,71 @@ export default async function SubcontractorPage({
           reason={c.archiveReason}
         />
       ) : null}
-      <Panel title="Details">
-        <Details
-          items={[
-            ['Contact person', c.contactName],
-            ['Phone', c.phone ? formatPhone(c.phone) : null],
-            ['Email', c.email],
-            ['VAT number', c.vatNumber],
-            ['Vehicles', formatInteger(c.vehicleCount)],
-            ['Trailers', formatInteger(c.trailerCount)],
-            ['Drivers', formatInteger(c.driverCount)],
-            ['Notes', c.notes ? <span className="whitespace-pre-line">{c.notes}</span> : null],
-          ]}
-        />
-        {canManage && !archived ? (
-          <div>
-            <Disclosure title="Edit details">
-              <SubcontractorForm values={{ ...c, phone: c.phone ? formatPhone(c.phone) : null }} />
-            </Disclosure>
-            <Disclosure title="Archive subcontractor">
-              <ArchiveForm
-                action={archiveSubcontractorAction}
-                id={c.id}
-                isArchived={false}
-                what="subcontractor"
-                warning={
-                  linked
-                    ? `Archive or reassign their ${linked} vehicles, trailers and drivers first. Archiving keeps all history.`
-                    : undefined
-                }
-              />
-            </Disclosure>
-          </div>
-        ) : null}
-      </Panel>
-      {canManage && archived ? (
-        <Panel title="Restore">
-          <ArchiveForm action={archiveSubcontractorAction} id={c.id} isArchived what="subcontractor" />
-        </Panel>
-      ) : null}
+      <TwoZones>
+        <Zone>
+          <Card title="Details" icon="handshake">
+            <DetailRows
+              items={[
+                { label: 'Contact person', value: c.contactName },
+                { label: 'Phone', value: c.phone ? formatPhone(c.phone) : null },
+                { label: 'Email', value: c.email },
+                { label: 'VAT number', value: c.vatNumber },
+                {
+                  label: 'Notes',
+                  block: true,
+                  value: c.notes ? <span className="whitespace-pre-line">{c.notes}</span> : null,
+                },
+              ]}
+            />
+          </Card>
+        </Zone>
+        <Zone>
+          {canManage && archived ? (
+            <Card title="Restore" icon="archive">
+              <ArchiveForm action={archiveSubcontractorAction} id={c.id} isArchived what="subcontractor" />
+            </Card>
+          ) : null}
+          <Card
+            title="Working for you"
+            icon="truck"
+            intro="Active vehicles, trailers and drivers recorded under this subcontractor."
+          >
+            <ul className="grid gap-3 sm:grid-cols-3">
+              <li className="flex min-w-0">
+                <FigureTile inCard label="Vehicles" figure={formatInteger(c.vehicleCount)} />
+              </li>
+              <li className="flex min-w-0">
+                <FigureTile inCard label="Trailers" figure={formatInteger(c.trailerCount)} />
+              </li>
+              <li className="flex min-w-0">
+                <FigureTile inCard label="Drivers" figure={formatInteger(c.driverCount)} />
+              </li>
+            </ul>
+          </Card>
+          {canManage && !archived ? (
+            <Card title="Change this subcontractor" icon="settings">
+              <div>
+                <Disclosure id={EDIT_DETAILS_ID} title="Edit details">
+                  <SubcontractorForm values={{ ...c, phone: c.phone ? formatPhone(c.phone) : null }} />
+                </Disclosure>
+                <Disclosure id={ARCHIVE_ID} title="Archive subcontractor">
+                  <ArchiveForm
+                    action={archiveSubcontractorAction}
+                    id={c.id}
+                    isArchived={false}
+                    what="subcontractor"
+                    warning={
+                      linked
+                        ? `Archive or reassign their ${linked} vehicles, trailers and drivers first. Archiving keeps all history.`
+                        : undefined
+                    }
+                  />
+                </Disclosure>
+              </div>
+            </Card>
+          ) : null}
+        </Zone>
+      </TwoZones>
     </div>
   );
 }

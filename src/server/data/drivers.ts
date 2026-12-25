@@ -63,7 +63,8 @@ export interface DriverDetail extends DriverRow {
   /** Only with drivers.pii.view. */
   email?: string | null;
   notes?: string | null;
-  archiveReason: string | null;
+  /** Free text about a person, so only with drivers.pii.view. */
+  archiveReason?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -138,13 +139,13 @@ export async function getDriver(ctx: TenantContext, id: string): Promise<DriverD
       access,
       subcontractorId: r.d.subcontractorId,
       homeDepotId: r.d.homeDepotId,
-      archiveReason: r.d.archiveReason,
       createdAt: r.d.createdAt,
       updatedAt: r.d.updatedAt,
     };
     if (access === 'full') {
       detail.email = r.d.email;
       detail.notes = r.d.notes;
+      detail.archiveReason = r.d.archiveReason;
     }
     return detail;
   });
@@ -329,7 +330,9 @@ export async function setDriverArchived(
 export async function listDriverStatusEvents(ctx: TenantContext, id: string): Promise<StatusEvent[]> {
   assertCan(ctx, 'drivers.view');
   const driverId = idOrNotFound(id, 'driver');
-  return withTenant(ctx, (tx) => statusHistory(tx, { driverId }));
+  const events = await withTenant(ctx, (tx) => statusHistory(tx, { driverId }));
+  // A reason is free text about a person ("medical", "dismissed"): only with drivers.pii.view.
+  return driverAccess(ctx) === 'full' ? events : events.map((e) => ({ ...e, reason: null }));
 }
 
 export async function driverOptions(ctx: TenantContext): Promise<Option[]> {

@@ -1083,6 +1083,16 @@ Drivers are people: no drawing, photo or avatar. The hero becomes the **credenti
 | Documents card | The driver's credentials and documents | – | Medical certificate if the company adds the type | First-run card |
 | Right rail: History | Credential changes, edits (actor named only with audit access) | Trips driven | Inspections submitted (M4) | "No history yet" |
 
+**As built (25 Dec 2026, slice 3).** Three changes from the tables in §18.4 and §18.5:
+
+- Licence code and PrDP category aren't recorded until M3, so the driver's two credential tiles show the expiry date large, with its pill and, where the viewer may see it, the number. The figure tiles would then repeat them, so they are Credentials due, Next expiry, Employment and Home depot. When M3 records the codes, they take the large slot.
+- Edit, change availability and archive are one card, "Change this vehicle", at the end of the centre zone: their forms need more room than the 320 px left zone. The header's More menu opens them there.
+- At 768 px, details and readings are full width, one under the other: the readings table doesn't fit half the page.
+
+People's names: History names who made a change only for viewers with audit access (§9.14). The availability line under the hero (§8.3) and the odometer reading's provenance (§18.4) name them for everyone who may open the vehicle, on purpose: who set a state or typed a reading is part of whether to trust it. A driver's archive or restore reason is free text about a person, so it shows only with `drivers.pii.view`.
+
+History shows the last edit of the details as one line; the full list of edits stays in the audit log. A location's page shows its recorded position on the schematic map.
+
 ### 18.6 Forms (create and edit)
 
 | Width | Layout |

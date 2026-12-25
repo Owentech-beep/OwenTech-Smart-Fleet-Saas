@@ -114,6 +114,20 @@ describe('drivers', () => {
     await expect(getDriver(as(ctx, 'customer_viewer'), id)).rejects.toMatchObject({ status: 403 });
   });
 
+  it('shows why a driver was marked inactive only with personal-data access', async () => {
+    const { id } = await newDriver();
+    await setDriverArchived(ctx, id, { archived: true, reason: 'Medical leave' });
+    const manager = as(ctx, 'fleet_manager');
+    expect((await getDriver(manager, id)).archiveReason).toBe('Medical leave');
+    expect((await listDriverStatusEvents(manager, id))[0]).toMatchObject({ reason: 'Medical leave' });
+    for (const role of ['dispatcher', 'finance'] as const) {
+      const viewer = as(ctx, role);
+      expect(await getDriver(viewer, id)).not.toHaveProperty('archiveReason');
+      const events = await listDriverStatusEvents(viewer, id);
+      expect(events.map((e) => [e.kind, e.reason])).toEqual([['archived', null]]);
+    }
+  });
+
   it('lets only roles with personal-data access edit drivers', async () => {
     const { id } = await newDriver();
     await expect(newDriver(as(ctx, 'dispatcher'))).rejects.toMatchObject({ status: 403 });

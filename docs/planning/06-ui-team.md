@@ -27,7 +27,7 @@ Every agent reads this file, `CLAUDE.md` and the design spec before it starts.
 
    Why now: M3 adds the largest screens (dispatch). Building them on the final system avoids redoing them. D1 is app UI, so it is MVP work.
 2. **Each later milestone (M3 onward):** that milestone's screens are designed and built on the D1 system, with the read-only agents reviewing.
-3. **The public website (spec §5): a separate site** (Owen, 25 Dec 2026). It is not part of the signed-in app: its own project folder, its own build and deploy, and its own address, with links to the app's sign-in and sign-up. It holds no tenant data and never connects to the app's database. It describes only what has shipped, and product pictures are labelled as sample data. **Start date: open, waiting for Owen.** A demo-request form collects personal data, so where requests go (and any email service) needs Owen's approval first.
+3. **The public website (spec §5): a separate site** (Owen, 25 Dec 2026). It is not part of the signed-in app: its own project folder, its own build and deploy, and its own address, with links to the app's sign-in and sign-up. It holds no tenant data and never connects to the app's database. It describes only what has shipped, and product pictures are labelled as sample data. **Start: after the detail pages (D1 redesign slice 3) and before M3** (Owen, 25 Dec 2026). A demo-request form collects personal data, so where requests go (and any email service) needs Owen's approval first.
 4. **The WebGPU sign-in story (spec §6): after M12.** M12 also hardens sign-in, which the story wraps. Owen can promote it into the MVP; until he does, the `webgpu-3d-engineer` agent waits.
 
 ## How they work in parallel

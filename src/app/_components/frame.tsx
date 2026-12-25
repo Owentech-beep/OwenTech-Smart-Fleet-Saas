@@ -296,6 +296,7 @@ export function FigureTile({
   icon,
   href,
   sub,
+  compact = false,
   inCard = false,
 }: {
   label: string;
@@ -303,6 +304,8 @@ export function FigureTile({
   icon?: IconName;
   href?: string;
   sub?: ReactNode;
+  /** A smaller figure, for dates and long readings (detail pages). */
+  compact?: boolean;
   inCard?: boolean;
 }) {
   const surface = inCard ? tileClass : `${cardClass} p-4 min-h-32`;
@@ -315,7 +318,7 @@ export function FigureTile({
         </span>
       ) : null}
       <span className="text-label text-muted">{label}</span>
-      <span className="text-figure tabular-nums">{figure}</span>
+      <span className={`tabular-nums ${compact ? 'text-card-title' : 'text-figure'}`}>{figure}</span>
       {sub ? <span className="text-small text-muted">{sub}</span> : null}
     </>
   );

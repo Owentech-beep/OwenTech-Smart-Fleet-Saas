@@ -115,6 +115,17 @@ test('fleet manager sets up the fleet; finance sees drivers without personal det
   await fm.getByRole('button', { name: 'Save reading' }).click();
   await expect(fm.getByText(/Latest:\s*412,345 km/)).toBeVisible();
   await expect(fm.getByText(/Office, Lindiwe Fleet/)).toBeVisible();
+  // The history lists it, without naming anyone: a fleet manager has no audit access.
+  const history = fm.locator('section').filter({ has: fm.getByRole('heading', { name: 'History' }) });
+  await expect(history).toContainText('Odometer 412,345 km');
+  await expect(history).toContainText('Added to SmartFleet');
+  await expect(history).not.toContainText('Lindiwe Fleet');
+
+  // The header's actions open the right form further down, and move the keyboard there.
+  await fm.locator('main summary', { hasText: 'More' }).click();
+  await fm.getByRole('link', { name: 'Change availability' }).click();
+  await expect(fm.getByLabel('Availability')).toBeVisible();
+  await expect(fm.locator('#change-availability > summary')).toBeFocused();
 
   // A licence disc that expires in 10 days.
   await fm.getByText('Add a document').click();
@@ -200,6 +211,8 @@ test('fleet manager sets up the fleet; finance sees drivers without personal det
   await expect(fin.getByText(/Contact details and credentials are hidden/)).toBeVisible();
   await expect(fin.getByText('082 123 4567')).toHaveCount(0);
   await expect(fin.getByText('Documents and expiry dates')).toHaveCount(0);
+  await expect(fin.getByText(/Credentials due|Next expiry|licence|PrDP/i)).toHaveCount(0);
+  await expect(fin.getByRole('link', { name: 'Edit details' })).toHaveCount(0);
   // And can't add one.
   await fin.goto('/drivers/new');
   await expect(fin.getByText('fleet.manage')).toBeVisible();

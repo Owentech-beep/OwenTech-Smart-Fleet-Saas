@@ -11,16 +11,17 @@ import {
   type DocumentSubject,
 } from '@/domain/master-data';
 import { Panel } from '../../_components/frame';
-import { DOCUMENTS_HEADING_ID } from './ids';
+import { ADD_DOCUMENT_ID, DOCUMENTS_HEADING_ID } from './ids';
 import { formatDateTime } from '../../_components/format';
 import {
   DataTable,
   Disclosure,
   DispatchBlockNote,
-  EmptyState,
   ExpiryBadge,
+  StatusMark,
   formatCalendarDate,
 } from '../../_components/records';
+import type { HistoryItem } from '../../_components/detail';
 import { focusRing } from '../../_components/styles';
 import { AddDocumentForm, DocumentActions } from './forms';
 
@@ -46,30 +47,106 @@ export function param(sp: Record<string, string | string[] | undefined>, name: s
   return typeof v === 'string' && v.trim() ? v.trim().slice(0, 100) : undefined;
 }
 
-export async function DocumentsPanel({
-  ctx,
-  subject,
-  subjectId,
-  canManage,
-  archived,
-}: {
-  ctx: TenantContext;
-  subject: DocumentSubject;
-  subjectId: string;
-  canManage: boolean;
-  archived: boolean;
-}) {
+type Documents = Awaited<ReturnType<typeof listDocumentsFor>>;
+type DocumentTypes = Awaited<ReturnType<typeof listDocumentTypes>>;
+
+/** A record's documents and the types it can have. The caller has checked the viewer may see them. */
+export async function documentsOf(
+  ctx: TenantContext,
+  subject: DocumentSubject,
+  subjectId: string,
+): Promise<{ docs: Documents; types: DocumentTypes }> {
   const [docs, types] = await Promise.all([
     listDocumentsFor(ctx, subject, subjectId),
     listDocumentTypes(ctx, { appliesTo: subject }),
   ]);
-  const current = docs.filter((d) => !d.supersededAt && !d.archivedAt);
+  return { docs, types };
+}
+
+export const currentDocuments = (docs: Documents) => docs.filter((d) => !d.supersededAt && !d.archivedAt);
+
+/** The current document of a system type (by key), the one valid longest if there are several. */
+export function documentOfType(docs: Documents, types: DocumentTypes, key: string) {
+  const type = types.find((t) => t.key === key);
+  if (!type) return { type: undefined, doc: undefined };
+  const doc = currentDocuments(docs)
+    .filter((d) => d.documentTypeId === type.id)
+    .sort((a, b) => (b.expiresOn ?? '9999').localeCompare(a.expiresOn ?? '9999'))[0];
+  return { type, doc };
+}
+
+/** A document's state in one word, for a tile too narrow for "Expires in 14 days" (the date is above). */
+export function ExpiryState({ state }: { state: Documents[number]['status']['state'] }) {
+  if (state === 'expired')
+    return (
+      <StatusMark kind="attention-critical" icon="octagon-x">
+        Expired
+      </StatusMark>
+    );
+  if (state === 'due')
+    return (
+      <StatusMark kind="attention-signal" icon="triangle-alert">
+        Due
+      </StatusMark>
+    );
+  return (
+    <StatusMark kind="plain" icon="check">
+      {state === 'valid' ? 'Valid' : 'No expiry date'}
+    </StatusMark>
+  );
+}
+
+/** "2 expired", "1 due", or "All valid": the short line under a count of documents. */
+export function DocumentStates({ docs }: { docs: Documents }) {
+  const expired = docs.filter((d) => d.status.state === 'expired').length;
+  const due = docs.filter((d) => d.status.state === 'due').length;
+  if (!expired && !due)
+    return (
+      <StatusMark kind="plain" icon="check">
+        None due
+      </StatusMark>
+    );
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {expired ? (
+        <StatusMark kind="attention-critical" icon="octagon-x">
+          {expired} expired
+        </StatusMark>
+      ) : null}
+      {due ? (
+        <StatusMark kind="attention-signal" icon="triangle-alert">
+          {due} due
+        </StatusMark>
+      ) : null}
+    </span>
+  );
+}
+
+export function DocumentsPanel({
+  docs,
+  types,
+  subject,
+  subjectId,
+  canManage,
+  archived,
+  className,
+}: {
+  docs: Documents;
+  types: DocumentTypes;
+  subject: DocumentSubject;
+  subjectId: string;
+  canManage: boolean;
+  archived: boolean;
+  className?: string;
+}) {
+  const current = currentDocuments(docs);
   const history = docs.filter((d) => d.supersededAt || d.archivedAt);
   const typeById = new Map(types.map((t) => [t.id, t]));
-  const showNumbers = docs.some((d) => 'number' in d) || (docs.length === 0 && canManage);
   return (
     <Panel
       title="Documents and expiry dates"
+      icon="file-clock"
+      className={className}
       headingId={DOCUMENTS_HEADING_ID}
       intro={
         subject === 'driver'
@@ -78,7 +155,7 @@ export async function DocumentsPanel({
       }
     >
       {current.length === 0 ? (
-        <EmptyState>No documents recorded yet.</EmptyState>
+        <p className="text-muted">No documents recorded yet.</p>
       ) : (
         // The document first, its status second (§9.5), so expired and due ones scan down one column.
         <DataTable
@@ -86,31 +163,29 @@ export async function DocumentsPanel({
           rows={current}
           rowKey={(d) => d.id}
           columns={[
-            { header: 'Document', cell: (d) => <span className="font-semibold">{d.typeName}</span> },
+            {
+              header: 'Document',
+              cell: (d) => (
+                <span className="flex flex-col">
+                  <span className="font-semibold">{d.typeName}</span>
+                  {/* Left out, not masked, for a viewer who may not see it. */}
+                  {d.number ? <span className="text-muted text-small">No. {d.number}</span> : null}
+                </span>
+              ),
+            },
             {
               header: 'Status',
               status: true,
               cell: (d) => (
                 <span className="flex flex-col items-start gap-1 max-sm:items-end">
                   <ExpiryBadge status={d.status} />
+                  {d.expiresOn ? (
+                    <span className="text-muted text-small">{formatCalendarDate(d.expiresOn)}</span>
+                  ) : null}
                   {/* Only under an expired plate (§8.2); valid documents carry no dispatch line. */}
                   {d.status.state === 'expired' && d.blocksDispatchWhenExpired ? <DispatchBlockNote /> : null}
                 </span>
               ),
-            },
-            ...(showNumbers
-              ? [
-                  {
-                    header: 'Number',
-                    cell: (d: (typeof current)[number]) =>
-                      d.number ? d.number : <span className="text-muted">—</span>,
-                  },
-                ]
-              : []),
-            {
-              header: 'Expires',
-              cell: (d) =>
-                d.expiresOn ? formatCalendarDate(d.expiresOn) : <span className="text-muted">—</span>,
             },
             // Scans: only where this viewer may see them, and only if uploads are on or one exists.
             ...(current.some((d) => d.hasFile !== undefined) &&
@@ -153,7 +228,7 @@ export async function DocumentsPanel({
         />
       )}
       {canManage && !archived && types.length ? (
-        <Disclosure title="Add a document">
+        <Disclosure id={ADD_DOCUMENT_ID} title="Add a document">
           <AddDocumentForm
             subject={subject}
             subjectId={subjectId}
@@ -184,28 +259,79 @@ function describeEvent(e: StatusEvent): string {
   if (e.kind === 'archived') return 'Archived';
   if (e.kind === 'restored') return 'Restored';
   const label = (v: string | null) => (v ? (AVAILABILITY_LABELS[v as Availability] ?? v) : '—');
-  return `${label(e.fromValue)} → ${label(e.toValue)}`;
+  // Non-breaking inside each state, so a narrow rail wraps at the arrow.
+  return `${label(e.fromValue)} → ${label(e.toValue).replaceAll(' ', '\u00a0')}`;
 }
 
-export function StatusHistory({ events, timeZone }: { events: StatusEvent[]; timeZone: string }) {
-  return (
-    <Panel title="Status history" intro="Every change is kept. Nothing here can be edited or deleted.">
-      {events.length === 0 ? (
-        <p className="text-muted">No changes yet.</p>
-      ) : (
-        <ul className="border-rule divide-rule flex flex-col divide-y border-y">
-          {events.map((e) => (
-            <li key={e.id} className="flex flex-col gap-0.5 py-2.5">
-              <span className="font-semibold">{describeEvent(e)}</span>
-              <span className="text-muted text-small">
-                {formatDateTime(e.eventTime, timeZone)} · {e.actorName ?? 'a former member'} ·{' '}
-                {SOURCE_TYPE_LABELS[e.sourceType]}
-                {e.reason ? ` · “${e.reason}”` : ''}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
-  );
+const by = (at: Date, timeZone: string, ...rest: (string | null | undefined)[]) =>
+  [formatDateTime(at, timeZone), ...rest].filter(Boolean).join(' · ');
+
+/** Status changes as history items. `actors`: whether this viewer is shown who made them. */
+export function statusItems(events: StatusEvent[], timeZone: string, actors: boolean): HistoryItem[] {
+  return events.map((e) => ({
+    id: e.id,
+    at: e.eventTime,
+    icon: e.kind === 'archived' ? 'archive' : e.kind === 'restored' ? 'circle-check' : 'wrench',
+    title: describeEvent(e),
+    meta: by(
+      e.eventTime,
+      timeZone,
+      actors ? (e.actorName ?? 'a former member') : null,
+      SOURCE_TYPE_LABELS[e.sourceType],
+    ),
+    note: e.reason,
+  }));
+}
+
+/** Documents added and archived as history items (a renewal is the new document being added). */
+export function documentItems(docs: Documents, timeZone: string): HistoryItem[] {
+  return docs.flatMap((d): HistoryItem[] => [
+    {
+      id: `${d.id}-added`,
+      at: d.createdAt,
+      icon: 'file-clock',
+      title: `${d.typeName} added`,
+      meta: by(d.createdAt, timeZone, d.expiresOn ? `valid to ${formatCalendarDate(d.expiresOn)}` : null),
+    },
+    ...(d.archivedAt
+      ? [
+          {
+            id: `${d.id}-archived`,
+            at: d.archivedAt,
+            icon: 'archive' as const,
+            title: `${d.typeName} archived`,
+            meta: by(d.archivedAt, timeZone, 'recorded in error'),
+          },
+        ]
+      : []),
+  ]);
+}
+
+/**
+ * The last edit of the record's own details, from its update time. Status changes also set that
+ * time, so an update that matches one of those (or the creation) isn't an edit.
+ */
+export function editedItem(
+  r: { id: string; createdAt: Date; updatedAt: Date },
+  events: StatusEvent[],
+  timeZone: string,
+): HistoryItem[] {
+  const at = r.updatedAt.getTime();
+  if (at <= r.createdAt.getTime()) return [];
+  const known = [r.createdAt, ...events.map((e) => e.receivedTime)];
+  if (known.some((d) => Math.abs(d.getTime() - at) < 5000)) return [];
+  return [
+    {
+      id: `${r.id}-edited`,
+      at: r.updatedAt,
+      icon: 'pencil',
+      title: 'Details last edited',
+      meta: by(r.updatedAt, timeZone),
+    },
+  ];
+}
+
+/** The record's own beginning, so a history is never empty. */
+export function createdItem(id: string, at: Date, timeZone: string): HistoryItem {
+  return { id: `${id}-created`, at, icon: 'plus', title: 'Added to SmartFleet', meta: by(at, timeZone) };
 }

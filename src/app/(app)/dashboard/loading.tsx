@@ -14,7 +14,7 @@ import {
   RECENT_GRID,
   RightZone,
   TileGrid,
-} from './bento';
+} from '../../_components/bento';
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => i);
 const card = `${cardClass} ${cardPadding} flex min-w-0 flex-col gap-4`;

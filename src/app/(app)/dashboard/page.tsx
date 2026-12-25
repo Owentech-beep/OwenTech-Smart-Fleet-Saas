@@ -58,7 +58,7 @@ import {
   RECENT_GRID,
   RightZone,
   TileGrid,
-} from './bento';
+} from '../../_components/bento';
 import { HeroSelection, HeroStepper, RecentItem, type HeroSlide } from './hero';
 
 export const metadata: Metadata = { title: 'Dashboard · SmartFleet' };

@@ -191,7 +191,7 @@ export function DocumentsCell({
   if (!acting) return <ExpiryBadge status={worst.status} />;
   const more = worst.needingAction - 1;
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 max-sm:justify-end">
       <ExpiryBadge status={worst.status} />
       <span className="text-small">
         {worst.typeName}
@@ -427,7 +427,8 @@ export interface Column<T> {
  * lines. Inside another card it drops its own card material (two boxes deep at most). The first
  * column is the identifier; it stays put when the table scrolls sideways. Below 640 px a table of up
  * to six columns becomes stacked records; a wider one scrolls sideways behind an edge fade. From
- * 1024 px the header sticks under the shell while the page scrolls.
+ * 1024 px the header sticks under the shell while the page scrolls. In stacked records with a status
+ * column, that column is as wide as its pill needs (up to 62%), so a pill is never cut off.
  */
 export function DataTable<T>({
   rows,
@@ -467,7 +468,7 @@ export function DataTable<T>({
             i > 0 && !(i === 1 && statusSecond)
               ? c.stackFull
                 ? 'max-sm:col-span-2 max-sm:block max-sm:text-left'
-                : 'max-sm:col-span-2 max-sm:grid max-sm:grid-cols-subgrid max-sm:text-left'
+                : `max-sm:col-span-2 max-sm:grid max-sm:grid-cols-subgrid ${statusSecond ? 'max-sm:[&>:last-child]:text-right' : 'max-sm:text-left'}`
               : '',
             // Long unbroken names and identifiers wrap inside the record instead of widening it.
             'max-sm:min-w-0 max-sm:[overflow-wrap:anywhere]',
@@ -516,7 +517,7 @@ export function DataTable<T>({
               <tr
                 key={rowKey(r)}
                 {...role('row')}
-                className={`group ${stack ? 'border-rule max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:border-b max-sm:px-3 max-sm:py-3 max-sm:last:border-b-0' : ''}`}
+                className={`group ${stack ? `border-rule max-sm:grid ${statusSecond ? 'max-sm:grid-cols-[minmax(0,1fr)_fit-content(62%)]' : 'max-sm:grid-cols-2'} max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:border-b max-sm:px-3 max-sm:py-3 max-sm:last:border-b-0` : ''}`}
               >
                 {columns.map((c, i) => (
                   <td key={c.header} {...role('cell')} className={cellClass(i, c)}>

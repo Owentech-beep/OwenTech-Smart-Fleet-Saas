@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AssetDetailPage } from '../../../_master/asset-pages';
+import { AssetDetailPage } from '../../../_master/asset-detail';
 import type { SearchParams } from '../../../_master/parts';
 
 export const metadata: Metadata = { title: 'Trailers · SmartFleet' };

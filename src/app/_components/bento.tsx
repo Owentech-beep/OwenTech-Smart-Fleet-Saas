@@ -1,5 +1,6 @@
-// The dashboard's bento (blueprint §7, §18.2), shared by the page and its loading skeleton so the
-// two can't drift apart and nothing shifts when the data arrives.
+// The three-zone bento of the dashboard (blueprint §7, §18.2) and the detail pages (§18.4, §18.5),
+// shared by each page and its loading skeleton so the two can't drift apart and nothing shifts when
+// the data arrives.
 //
 //   below 768   one column: hero, tiles 2 × 2, readiness, map, set-up, recent rail
 //   768–1023    one column of full-width cards; readiness and map side by side
@@ -21,6 +22,28 @@ export const ORDER = {
   setup: 'order-5 md:col-span-2 lg:order-none',
   recent: 'order-6 md:col-span-2 lg:order-none',
 } as const;
+
+/** The same slots on a detail page: details take the place of set-up, the working cards the centre's. */
+export const DETAIL_ORDER = {
+  hero: ORDER.hero,
+  tiles: ORDER.tiles,
+  details: 'order-3 md:col-span-2 lg:order-none',
+  work: 'order-4 md:col-span-2 lg:order-none',
+  history: ORDER.recent,
+} as const;
+
+/** Two zones, for records without a hero: details on the left, their working cards on the right. */
+export function TwoZones({ children }: { children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[18.75rem_minmax(0,1fr)] 2xl:grid-cols-[20rem_minmax(0,1fr)] 2xl:gap-5">
+      {children}
+    </div>
+  );
+}
+
+export function Zone({ children }: { children: ReactNode }) {
+  return <div className="flex min-w-0 flex-col gap-4 2xl:gap-5">{children}</div>;
+}
 
 export function Bento({ children }: { children: ReactNode }) {
   return (

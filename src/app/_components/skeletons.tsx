@@ -4,6 +4,18 @@
 // are `track`; static, no shimmer and no spinner (§11). The section row is the real one (it comes
 // from the shell, not the page), so it doesn't flicker either.
 import type { ReactNode } from 'react';
+import {
+  Bento,
+  CentreZone,
+  DETAIL_ORDER,
+  LeftZone,
+  RECENT_GRID,
+  RightZone,
+  TileGrid,
+  TwoZones,
+  Zone,
+} from './bento';
+import { StageBox } from './drawings/stage';
 import { SectionNav } from './section-nav';
 import { cardClass, cardPadding } from './styles';
 
@@ -90,34 +102,122 @@ export function ListSkeleton() {
   );
 }
 
-/** A detail page: breadcrumb and header, the details card (label and value pairs), then a ledger card. */
-export function DetailSkeleton() {
+const card = `${cardClass} ${cardPadding} flex min-w-0 flex-col gap-4`;
+
+function TileBars({ n = 4 }: { n?: number }) {
+  return (
+    <TileGrid>
+      {rows(n).map((i) => (
+        <li key={i} className="flex min-w-0">
+          <div className={`${cardClass} flex min-h-32 w-full flex-col gap-1 p-4`}>
+            <div className="bg-band size-8 rounded-full" />
+            <Bar className="h-4.5 w-20 max-w-full" />
+            <Bar className="h-6.5 w-24 max-w-full" />
+            <Bar className="h-6 w-20 max-w-full" />
+          </div>
+        </li>
+      ))}
+    </TileGrid>
+  );
+}
+
+function RowBars({ n }: { n: number }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      {rows(n).map((i) => (
+        <div key={i} className="bg-band rounded-inner h-9.5" />
+      ))}
+    </div>
+  );
+}
+
+function LedgerBars({ n }: { n: number }) {
+  return (
+    <div>
+      <div className="bg-band rounded-tile h-10" />
+      {rows(n).map((i) => (
+        <div key={i} className="border-rule flex h-16 items-center gap-6 border-b px-3 last:border-b-0">
+          <Bar className="h-4 w-28" />
+          <Bar className="h-4 w-24" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A vehicle, trailer (with the drawing's stage) or driver page: the three-zone bento (§18.4, §18.5). */
+export function HeroDetailSkeleton({ stage = true }: { stage?: boolean }) {
   return (
     <Loading>
-      <HeaderSkeleton crumb action={false} />
-      <div className={`${cardClass} ${cardPadding} flex flex-col gap-4`}>
-        <CardTitle width="w-24" />
-        <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-          {rows(8).map((i) => (
-            <div key={i} className="flex flex-col gap-0.5">
-              <Bar className="h-4.5 w-20" />
-              <Bar className="h-5.5 w-40 max-w-full" />
-            </div>
-          ))}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 xl:flex-nowrap">
+        <SectionNav className="w-full xl:order-2 xl:w-auto xl:max-w-1/2 xl:shrink-0" />
+        <div className="min-w-0 flex-1 max-sm:basis-full xl:order-1">
+          <Bar className="h-4.5 w-48" />
         </div>
+        <Bar className="h-10 w-48 shrink-0 max-sm:w-full pointer-coarse:h-11 xl:order-3" />
       </div>
-      <div className={`${cardClass} ${cardPadding} flex flex-col gap-4`}>
-        <CardTitle width="w-32" />
-        <div>
-          <div className="bg-band rounded-tile h-10" />
-          {rows(3).map((i) => (
-            <div key={i} className="border-rule flex h-11 items-center gap-6 border-b px-3 last:border-b-0">
-              <Bar className="h-4 w-28" />
-              <Bar className="h-4 w-24" />
+      <Bento>
+        <LeftZone>
+          <TileBars />
+          <div className={`${card} ${DETAIL_ORDER.details}`}>
+            <CardTitle width="w-24" />
+            <RowBars n={7} />
+          </div>
+        </LeftZone>
+        <CentreZone>
+          <div className={`${card} ${DETAIL_ORDER.hero}`}>
+            <div className="flex flex-col gap-2">
+              <Bar className={`${stage ? 'h-10 md:h-11 lg:h-13 2xl:h-17' : 'h-8.5'} w-64 max-w-full`} />
+              <Bar className="h-6 w-72 max-w-full" />
             </div>
-          ))}
-        </div>
-      </div>
+            {stage ? (
+              <StageBox className="bg-track" />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="bg-band rounded-tile h-36" />
+                <div className="bg-band rounded-tile h-36" />
+              </div>
+            )}
+          </div>
+          <div className={`${card} ${DETAIL_ORDER.work}`}>
+            <CardTitle width="w-56" />
+            <LedgerBars n={3} />
+          </div>
+        </CentreZone>
+        <RightZone>
+          <div className={card}>
+            <CardTitle width="w-20" />
+            <div className={RECENT_GRID}>
+              {rows(3).map((i) => (
+                <div key={i} className="bg-band rounded-tile h-17" />
+              ))}
+            </div>
+          </div>
+        </RightZone>
+      </Bento>
+    </Loading>
+  );
+}
+
+/** A customer, location or subcontractor page: details on the left, its working cards on the right. */
+export function ZonesSkeleton() {
+  return (
+    <Loading>
+      <HeaderSkeleton crumb />
+      <TwoZones>
+        <Zone>
+          <div className={card}>
+            <CardTitle width="w-24" />
+            <RowBars n={5} />
+          </div>
+        </Zone>
+        <Zone>
+          <div className={card}>
+            <CardTitle width="w-32" />
+            <LedgerBars n={3} />
+          </div>
+        </Zone>
+      </TwoZones>
     </Loading>
   );
 }
