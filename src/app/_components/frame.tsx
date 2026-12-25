@@ -168,7 +168,8 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
  * Page header (§10.5): breadcrumb, then the h1, a one-line muted intro, and the page's primary action
  * on the right (under the text and full width below 640 px). The current group's sections (§10.3)
  * sit on their own row above the title below 1280 px and in the title row, before the action, from
- * 1280. `ident` sets the title as an identifier; `status` sits beside the title.
+ * 1280 (that row never wraps, so a late web font can't move the page). `ident` sets the title as an identifier; `display` sets it in the dashboard's display
+ * size (§5.2: 40/44, 32/36 at 768 to 1023, 28/34 below 768); `status` sits beside the title.
  */
 export function PageHeader({
   title,
@@ -176,6 +177,7 @@ export function PageHeader({
   breadcrumb,
   status,
   ident = false,
+  display = false,
   children,
 }: {
   title: ReactNode;
@@ -183,26 +185,29 @@ export function PageHeader({
   breadcrumb?: Crumb[];
   status?: ReactNode;
   ident?: boolean;
+  display?: boolean;
   children?: ReactNode;
 }) {
   return (
     <header className="flex flex-col gap-2">
       {breadcrumb?.length ? <Breadcrumb items={breadcrumb} /> : null}
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-        <SectionNav className="w-full xl:order-2 xl:ml-auto xl:w-auto xl:max-w-1/2" />
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 xl:flex-nowrap">
+        <SectionNav className="w-full xl:order-2 xl:ml-auto xl:w-auto xl:max-w-1/2 xl:shrink-0" />
         <div className="max-w-read flex min-w-0 flex-col gap-1 xl:order-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1
-              className={`min-w-0 text-balance [overflow-wrap:anywhere] ${ident ? 'font-ident text-ident-lg' : 'text-title max-sm:text-title-sm'}`}
+              className={`min-w-0 text-balance [overflow-wrap:anywhere] ${ident ? 'font-ident text-ident-lg' : display ? DISPLAY_TITLE : 'text-title max-sm:text-title-sm'}`}
             >
               {title}
             </h1>
-            {status}
+            {status ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-sm:w-full">{status}</div>
+            ) : null}
           </div>
           {intro ? <p className="text-muted text-pretty [overflow-wrap:anywhere]">{intro}</p> : null}
         </div>
         {children ? (
-          <div className="flex flex-wrap items-center gap-3 max-sm:w-full xl:order-3 max-sm:[&>*]:w-full">
+          <div className="flex flex-wrap items-center gap-3 max-sm:w-full xl:order-3 xl:shrink-0 max-sm:[&>*]:w-full">
             {children}
           </div>
         ) : null}
@@ -210,6 +215,9 @@ export function PageHeader({
     </header>
   );
 }
+
+/** The dashboard's h1 (§5.2, §18.2): display size, stepping down at 1024 and 768 px. */
+export const DISPLAY_TITLE = 'text-display-sm md:text-display-md lg:text-display';
 
 /** The 32 px icon chip (§9.6): a band circle with a 16 px ink icon. Decoration. */
 export function IconChip({ icon }: { icon: IconName }) {

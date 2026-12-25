@@ -5,6 +5,7 @@
 //
 //   npm run build
 //   npx tsx tools/layout-shift/harness.ts before     (or: after)
+//   npx tsx tools/layout-shift/harness.ts after dashboard,location     (only these pages and flows)
 //
 // It reuses the e2e global setup: a throwaway Postgres and `next start` on port 3100. Test accounts
 // are created here with throwaway passwords and authenticator secrets generated in code; no real
@@ -17,6 +18,7 @@ import globalSetup from '../../tests/e2e/global-setup';
 import { base32Decode, hotp, totpStep } from '../../src/server/auth/totp';
 
 const LABEL = process.argv[2] ?? 'before';
+const ONLY = process.argv[3]?.split(',');
 const BASE = 'http://localhost:3100';
 const OUT = path.resolve('out/layout-shift');
 const RUN = path.join(OUT, LABEL);
@@ -232,7 +234,8 @@ async function signUp(page: Page, name: string, email: string, company: string, 
   await page.getByLabel('6-digit code from the app').fill(await code(secret));
   await page.getByRole('button', { name: 'Turn on' }).click();
   await page.getByRole('link', { name: /saved them/ }).click();
-  await page.getByRole('heading', { name: /Welcome/ }).waitFor();
+  await page.waitForURL(/\/dashboard/);
+  await page.getByRole('heading', { level: 1, name: company }).waitFor();
   return secret;
 }
 
@@ -460,15 +463,20 @@ interface FlowJob {
 const flowMark = (page: Page) =>
   page.evaluate(() => ((window as unknown as { __phase: string }).__phase = 'flow'));
 
-/** Open a section from the shell: the group's panel on desktop, the Menu sheet on a phone. */
+/** Open a section from the shell: the rail then the section row on desktop, the Menu sheet on a phone. */
 async function openSection(page: Page, width: Width, group: string, section: string) {
   if (width === 'mobile') {
     await page.getByRole('button', { name: 'Menu' }).click();
     await page.getByRole('dialog').getByRole('link', { name: section, exact: true }).click();
   } else {
-    const nav = page.getByRole('navigation', { name: 'Main' });
-    await nav.locator('summary', { hasText: group }).click();
-    await nav.getByRole('link', { name: section, exact: true }).click();
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: group, exact: true })
+      .click();
+    await page
+      .getByRole('navigation', { name: `${group} sections` })
+      .getByRole('link', { name: section, exact: true })
+      .click();
   }
 }
 
@@ -750,8 +758,11 @@ async function main() {
     console.log('Seeding test companies…');
     const s = await seed(browser);
     const tasks: (() => Promise<Result>)[] = [];
-    for (const job of pages(s)) for (const w of WIDTHS) tasks.push(() => runPage(browser, job, w));
-    for (const job of flows(s)) for (const w of WIDTHS) tasks.push(() => runFlow(browser, job, w));
+    const wanted = (job: { name: string }) => !ONLY || ONLY.includes(job.name);
+    for (const job of pages(s).filter(wanted))
+      for (const w of WIDTHS) tasks.push(() => runPage(browser, job, w));
+    for (const job of flows(s).filter(wanted))
+      for (const w of WIDTHS) tasks.push(() => runFlow(browser, job, w));
     console.log(`Measuring ${tasks.length} runs`);
     const results = await pool(tasks, CONCURRENCY);
     console.log();

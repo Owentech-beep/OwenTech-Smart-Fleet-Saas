@@ -51,6 +51,9 @@ export interface LocationRow {
   country: string;
   customerId: string | null;
   customerName: string | null;
+  /** Typed in by a person (never geocoded); both null when no map position is recorded. */
+  latitude: string | null;
+  longitude: string | null;
   isSample: boolean;
   archivedAt: Date | null;
 }
@@ -60,8 +63,6 @@ export interface LocationDetail extends LocationRow {
   addressLine2: string | null;
   suburb: string | null;
   postalCode: string | null;
-  latitude: string | null;
-  longitude: string | null;
   notes: string | null;
   starterKey: string | null;
   archiveReason: string | null;
@@ -79,6 +80,8 @@ const locationRowColumns = {
   country: s.locations.country,
   customerId: s.locations.customerId,
   customerName: s.customers.name,
+  latitude: s.locations.latitude,
+  longitude: s.locations.longitude,
   isSample: s.locations.isSample,
   archivedAt: s.locations.archivedAt,
 };
@@ -90,12 +93,21 @@ const customerJoin = and(
 
 export async function listLocations(
   ctx: TenantContext,
-  opts: { kinds?: readonly LocationKind[]; q?: string; archived?: ArchiveFilter } = {},
+  opts: {
+    kinds?: readonly LocationKind[];
+    q?: string;
+    archived?: ArchiveFilter;
+    /** Only locations with (or without) a typed-in map position. */
+    position?: 'with' | 'without';
+  } = {},
 ): Promise<LocationRow[]> {
   assertCan(ctx, 'locations.view');
   return withTenant(ctx, async (tx) => {
     const where: (SQL | undefined)[] = [archiveWhere(s.locations.archivedAt, opts.archived ?? 'active')];
     if (opts.kinds?.length) where.push(inArray(s.locations.kind, [...opts.kinds]));
+    // Latitude and longitude are null together (locations_coordinates), so one column decides.
+    if (opts.position === 'with') where.push(isNotNull(s.locations.latitude));
+    if (opts.position === 'without') where.push(isNull(s.locations.latitude));
     if (opts.q?.trim()) {
       const p = likePattern(opts.q);
       where.push(or(ilike(s.locations.name, p), ilike(s.locations.code, p), ilike(s.locations.city, p)));
@@ -121,8 +133,6 @@ export async function getLocation(ctx: TenantContext, id: string): Promise<Locat
         addressLine2: s.locations.addressLine2,
         suburb: s.locations.suburb,
         postalCode: s.locations.postalCode,
-        latitude: s.locations.latitude,
-        longitude: s.locations.longitude,
         notes: s.locations.notes,
         starterKey: s.locations.starterKey,
         archiveReason: s.locations.archiveReason,

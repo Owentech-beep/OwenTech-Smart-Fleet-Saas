@@ -231,7 +231,8 @@ export interface DocumentRow {
   fileName?: string | null;
 }
 
-async function expirySettings(tx: Tx, orgId: string): Promise<{ today: string; warningDays: number }> {
+/** Today in the organisation's time zone and its warning window (days), for expiry states. */
+export async function expirySettings(tx: Tx, orgId: string): Promise<{ today: string; warningDays: number }> {
   const [o] = await tx
     .select({ tz: s.organisations.timezone, days: s.organisations.expiryWarningDays })
     .from(s.organisations)

@@ -48,7 +48,7 @@ test('owner onboarding, invitation and role-based access', async ({ page, browse
   await page.getByRole('button', { name: 'Turn on' }).click();
   await expect(page.getByRole('list', { name: 'Recovery codes' }).getByRole('listitem')).toHaveCount(10);
   await page.getByRole('link', { name: /saved them/ }).click();
-  await expect(page.getByRole('heading', { name: 'Welcome, Thandi' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: `Durban Box Haulage ${id}` })).toBeVisible();
   // The trial line sits in the top bar's company control (the phone sheet's copy is closed).
   await expect(
     page
@@ -81,7 +81,7 @@ test('owner onboarding, invitation and role-based access', async ({ page, browse
   await d.getByLabel('Your name').fill('Sipho Dispatcher');
   await d.getByLabel('Choose a password').fill(PASSWORD);
   await d.getByRole('button', { name: 'Join' }).click();
-  await expect(d.getByRole('heading', { name: 'Welcome, Sipho' })).toBeVisible();
+  await expect(d.getByRole('heading', { level: 1, name: `Durban Box Haulage ${id}` })).toBeVisible();
   // No Members link anywhere in the shell, including the closed rail and the phone sheet.
   await expect(d.getByRole('link', { name: 'Members', includeHidden: true })).toHaveCount(0);
 

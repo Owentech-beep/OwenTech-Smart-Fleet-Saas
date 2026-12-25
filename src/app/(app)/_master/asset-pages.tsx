@@ -11,6 +11,7 @@ import {
   subcontractorOptions,
   worstDocumentExpiry,
   type AssetKind,
+  type AvailabilityFilter,
   type WorstExpiry,
 } from '@/server/data';
 import { archiveAssetAction } from '../../_actions/master';
@@ -25,7 +26,6 @@ import {
   TRAILER_TYPE_LABELS,
   VEHICLE_KIND_LABELS,
   CONTAINER_FIT_LABELS,
-  type Availability,
   type ContainerFit,
   type Ownership,
 } from '@/domain/master-data';
@@ -83,9 +83,12 @@ export async function AssetListPage({ kind, searchParams }: { kind: AssetKind; s
   const q = param(sp, 'q');
   const availabilityParam = param(sp, 'availability');
   const ownershipParam = param(sp, 'ownership');
-  const availability = (AVAILABILITIES as readonly string[]).includes(availabilityParam ?? '')
-    ? (availabilityParam as Availability)
-    : undefined;
+  // One state, or "not_operational" (both not-operational states: the dashboard's figure opens it).
+  const availability: AvailabilityFilter | undefined =
+    availabilityParam === 'not_operational' ||
+    (AVAILABILITIES as readonly string[]).includes(availabilityParam ?? '')
+      ? (availabilityParam as AvailabilityFilter)
+      : undefined;
   const ownership =
     ownershipParam && ownershipParam in OWNERSHIP_LABELS ? (ownershipParam as Ownership) : undefined;
   const archived = archiveFilter(param(sp, 'archived'));
@@ -231,6 +234,7 @@ export async function AssetListPage({ kind, searchParams }: { kind: AssetKind; s
               choices={[
                 { value: '', label: 'Any' },
                 ...AVAILABILITIES.map((a) => ({ value: a, label: AVAILABILITY_LABELS[a] })),
+                { value: 'not_operational', label: 'Not operational (either)' },
               ]}
             />
             <FilterSelect

@@ -2,7 +2,7 @@
 
 > **Status: draft for Owen's approval (21 Dec 2026).** This revision moves the look to Owen's reference image, as decided on 21 Dec 2026 (`docs/planning/README.md`, "Answered 21 Dec 2026"; `PRODUCT.md`, Brand Commitments). It replaces direction B's look; B's rules for honesty, identifiers, forms and accessibility carry over. The previous text is in this file's git history (last at commit `317f5b2`).
 
-**Scope.** The signed-in app: the shell and the M0 to M2 screens under `src/app/(app)`, the sign-in, sign-up, verify, invite, MFA and choose-company screens, and the M3 slots each screen will grow. The marketing site and the WebGPU sign-in story wait until after M12 (doc 06).
+**Scope.** The signed-in app: the shell and the M0 to M2 screens under `src/app/(app)`, the sign-in, sign-up, verify, invite, MFA and choose-company screens, and the M3 slots each screen will grow. The public website is a separate site with its own plan (doc 06). The WebGPU sign-in story waits until after M12.
 
 **Ground rules this design keeps** (from `CLAUDE.md` and doc 06):
 - No invented data. Every slot holds a recorded fact or an honest No data or Sample state.
@@ -390,7 +390,7 @@ No glows, glass, gradients or textures.
 | `w-list` | full work area, up to 1600 | List pages |
 | `w-page` | full work area, up to 1600 | Dashboard and detail bento |
 | `w-form` | 640 | Create and edit forms |
-| `w-read` | 72ch | Prose |
+| `w-read` | 43.2em (72 characters of Geist) | Prose |
 | `w-auth` | 400 | The auth form card |
 | `w-dialog` | 480 | Dialogs |
 | `w-drawer` | 480 (full screen below 640) | Right drawers, from M3 |
@@ -618,8 +618,8 @@ The reference's small square cards, filled with recorded figures only.
 
 - A linked card (§9.6) at least 128 px tall in a 2 × 2 grid (left zone) or a row of four (768 to 1023).
 - Top: a 32 px icon chip (`band` circle, 16 px `ink` icon). Top right: the 16 px chevron when the tile opens something.
-- `text-label` label ("Documents to renew"), then the figure (`text-figure`), then one line: a pill, a provenance line or a plain sub-line (`text-small`, `muted`).
-- **The tile opens exactly what it counts.** "7 documents to renew" opens the documents list filtered to expired plus due within the company's window and shows exactly 7 rows (the same query, `listExpiringDocuments`, so they can't disagree).
+- `text-label` label ("Documents due"), then the figure (`text-figure`), then one line: a pill, a provenance line or a plain sub-line (`text-small`, `muted`).
+- **The tile opens exactly what it counts.** "7 documents due" opens the documents list filtered to expired plus due within the company's window and shows exactly 7 rows (the same query, `listExpiringDocuments`, so they can't disagree).
 - A figure is a count, a reading or a date. Never a percentage or score that isn't a defined KPI with a formula in doc 03 (D6: no unexplained composite scores).
 - Not permitted: the tile is left out and the grid fills with the next tile. Zero is shown as 0 only when the viewer may open the list and it truly has none, with a sub-line such as "Nothing due in 30 days".
 
@@ -630,18 +630,18 @@ The reference's small square cards, filled with recorded figures only.
 **Anatomy.**
 1. Header row: icon chip and card title ("Truck-tractor", "Next to act on"), and on the right, icon buttons for the hero's controls. In D1 there are none except "Previous" and "Next" on the dashboard's hero (§18.2). The "3D view" control appears only once a 3D view exists and works on this device.
 2. The identifier: on detail pages the h1, in `ident-hero`, with its Sample pill if any, then a line of facts (`text-body`): fleet number, type, axles, and the availability pill.
-3. The stage: `radius-tile`, `surface` ground, a fixed **16:7 aspect ratio** (min height 200, max 320), the drawing bottom-aligned on a 1 px `rule` ground line with a soft `track` ellipse under the wheels.
+3. The stage: `radius-tile`, `band` ground, a fixed **16:7 aspect ratio** (min height 200, max 320), the drawing standing on a `track` floor with a soft shadow under the wheels.
 4. Below the stage, the nominal-dimensions line when the drawing shows one (M3 containers): "Nominal 40 ft high cube (45G1): 12.19 × 2.44 × 2.90 m", in `text-small` `muted`, always with the word "Nominal".
 
 **The 2D drawings (now).** One SVG side elevation per recorded type, authored in-house (original, no third-party asset):
 - Vehicles: truck-tractor, rigid truck.
 - Trailers: tri-axle, skeletal 20, skeletal 40, skeletal combo, interlink, superlink, tautliner, reefer, flat deck, and a generic trailer for "other". From M3, interlinks and superlinks split into front and rear drawings (Owen, 20 Dec).
 - From M3: a combination (truck-tractor plus 0 to 2 trailers) composed from its units, and a container on its trailer: an `elevation-container` grey box, 20 or 40 ft by its ISO size-type code, its number set on the side in `ident` with the boxed check digit, **no logo of ours or anyone's**.
-- Drawn to one common scale (1 m = the same number of pixels for every type), so a 6 m rigid and a 13.6 m tautliner keep their proportions.
-- Line work in `ink` at 1.5 px; body fills `surface` and `band`. **The unit the page is about** gets `accent-subtle` fill and a 2 px `accent` outline; any other unit in the drawing stays neutral.
-- The drawing shows only what is recorded: its type, and its axle count if recorded. If the axle count isn't recorded, it draws the type's usual axles and the facts line says "Axles not recorded". It never draws paint colours, liveries, number plates, logos, people or cargo that wasn't recorded.
+- **Solid, shaded artwork** (changed 25 Dec 2026, was line work): flat fills with translucent light and shade, dark tyres and chassis, standing on a `track` floor with a soft shadow. Neutral parts use the `art-*` tokens. **The unit the page is about** has its body in solid `accent`; any other unit is `art-body` grey. The outlined version looked thin beside the reference's solid hero.
+- **Fitted to the stage** (changed 25 Dec 2026, was one scale for every record): a drawing fills up to 88 % of the stage's width or 70 % of its height, so a truck-tractor is as present as an interlink. Units drawn together (M3 combinations) share one scale and keep their proportions.
+- The drawing shows only what is recorded: its type, and its axle count if recorded. If the axle count isn't recorded, it draws the type's usual axles and the facts line says "Axles not recorded". The orange marks the record and never claims a paint colour. It never draws liveries, number plates, logos, people or cargo that wasn't recorded.
 - `role="img"` with a text alternative built from the same data: "Side view drawing: truck-tractor XX 000-000".
-- At list scale (§9.5) the same drawings render as 48 × 28 thumbnails in `muted` strokes, no fills.
+- At list scale (§9.5) the same drawings render as 48 × 28 thumbnails, in the neutral `art-*` greys.
 
 **The 3D upgrade contract (later, separate step; D14 guardrails).** The 3D view is not built in D1. When it is, it must:
 1. **Use the same slot.** Same card, same 16:7 stage, same size before and after (no layout shift). The 2D SVG renders first on the server and stays in the DOM as the fallback.
@@ -682,7 +682,7 @@ Until Owen approves a tile provider (rule 9), maps show recorded pins on a plain
 - A card titled "Locations on the map". The stage is `band`, `radius-tile`, 4:3.
 - Pins are placed by an equirectangular projection with a cos(latitude) correction, fitted to the bounds of the recorded pins plus 10 % padding.
 - **Optional outline:** South Africa's coastline and borders from Natural Earth (public domain) as a 1 px `rule` line. It is free and needs only the lead agent's asset approval, which is pending; without it, the stage shows pins and a scale bar only.
-- Pin shape differs by location kind, with an icon inside (depot, terminal, empty depot, customer site, border post, weighbridge): `ink` fill, white icon, 24 px. A selected pin uses the accent. Labels sit beside pins when there are 8 or fewer; above that, pins show and the list below names them.
+- Pin shape differs by location kind, with an icon inside (depot, terminal, empty depot, customer site, border post, weighbridge): `ink` fill, white icon, 24 px. A selected pin uses the accent. Labels give the town, beside pins, when there are 8 or fewer. Pins that would cover each other share one round pin with their number. The list below names up to four, then links to all.
 - Under the stage: "6 locations with a position · 2 without", where "2 without" links to the filtered list, and a Manual provenance pill ("Positions typed in").
 - **No vehicles on the map until positions are recorded** (driver events from M4, integrations from M6). Until then the card says "No vehicle positions recorded." No route lines, no movement, no animation.
 - Keyboard and screen readers get the same pins as a list of links below the stage; the stage itself is `aria-hidden`.
@@ -1007,12 +1007,12 @@ Each screen lists its layout at 390, 768, 1024 and 1440, then its slots. "No dat
 
 | Slot | M2 shows | M3 changes | Later | No data / Sample |
 |---|---|---|---|---|
-| Tile: Documents to renew | Expired plus due within the window across vehicles, trailers (and driver credentials with `drivers.contact.view`); sub-line pills "2 expired" (critical) and "5 due" (signal); opens the exactly-filtered list | Adds subcontractor goods-in-transit insurance | – | "0" and "Nothing due in 30 days". Samples not counted. |
-| Tile: Not operational | Vehicles and trailers in maintenance or out of service (set availability); sub-line "3 in maintenance · 1 out of service" as marked pills | Adds "1 blocks a trip" as an attention pill when it conflicts with a planned trip | – | "0" and "Everything is operational" (plain) |
-| Tile: Vehicles on record | Count, sub-line "and 12 trailers" | Becomes **Trips today** (planned, in progress, done; derived) | – | "0" and "Add your first vehicle" link |
-| Tile: Drivers on record | Count, sub-line "3 credentials due" for `drivers.contact.view` | Becomes **Shipments due today**, with "Late: due 14:00, not delivered" pills | – | "0" and "Add your first driver" |
+| Tile: Documents due | Expired plus due within the window across vehicles, trailers (and driver credentials with `drivers.contact.view`); sub-line pills "2 expired" (critical) and "5 due" (signal); opens the exactly-filtered list | Adds subcontractor goods-in-transit insurance | – | "0" and "Nothing due in 30 days". Samples not counted. |
+| Tile: Not operational | Vehicles and trailers in maintenance or out of service (set availability); sub-line links "2 vehicles" and "1 trailer", each to its exactly-filtered list. The split by state is in Fleet readiness (pills wrapped at this width). | Adds "1 blocks a trip" as an attention pill when it conflicts with a planned trip | – | "0" and "Everything is operational" (plain) |
+| Tile: Vehicles | Count, sub-line "and 12 trailers" | Becomes **Trips today** (planned, in progress, done; derived) | – | "0" and "Add your first vehicle" link |
+| Tile: Drivers | Count, sub-line "3 credentials due" for `drivers.contact.view` | Becomes **Shipments due today**, with "Late: due 14:00, not delivered" pills | – | "0" and "Add your first driver" |
 | Hero: Next to act on | The vehicle or trailer with the most urgent recorded issue (oldest expired document, then soonest due, then longest out of service), drawn, its registration in `ident-hero`, the issue as an attention pill ("Licence disc expired 3 days ago"), actions "Open vehicle" and "Record renewal" (for `fleet.manage`); Previous and Next step through the list ("2 of 7"), never on a timer | Shipments join the list: a late shipment shows its container on its trailer, its container number on the box, "Late: due 14:00, not delivered" | 3D view (§9.12) | Nothing to act on: "Nothing needs attention." with the most recently updated vehicle drawn and labelled "Last updated: XX 000-000". No vehicles: the dashed empty stage and "Add your first vehicle". Sample record: its Sample pill beside the identifier. |
-| Card: Fleet readiness | Bars per availability state for vehicles and for trailers (Operational, In maintenance, Out of service), each with icon, label and count; each bar opens its filtered list | Adds a second group, **Activity** (On a trip, Not on a trip), derived from trips | Condition (M6, M7: rule-based labels with factors, never a percentage) | "No vehicles recorded yet." |
+| Card: Fleet readiness | For vehicles and for trailers: the total, one stacked bar (`ink`, `signal`, `critical`), then a row per state (Operational, In maintenance, Out of service) with icon, label and count; each row opens its filtered list | Adds a second group, **Activity** (On a trip, Not on a trip), derived from trips | Condition (M6, M7: rule-based labels with factors, never a percentage) | "No vehicles recorded yet." |
 | Card: Locations on the map | Pins of locations with typed positions; "6 with a position · 2 without"; Manual pill | Trip stops of today's trips may highlight their locations (recorded stops only, no lines) | Vehicle last-known positions with Live, Manual or Stale (M4 driver events, M6 integrations) | "No location has a map position yet." with "Add position" for `locations.manage` |
 | Card: Set up your company | The checklist (company details, depot, vehicles, drivers, customers, invite dispatchers and fleet manager), each step done only when records prove it; pending invitations for `users.view` | Adds "Plan your first trip" | – | Leaves once every step is done |
 | Rail: Recently changed | 4 most recently updated vehicles, trailers, drivers, customers or locations the viewer may list | Becomes **Recent shipments** (reference, customer, status derived from legs, due time) with "Recently changed" behind "View all" | Recent POD (M5) | "No changes yet." Sample items carry their pill. |

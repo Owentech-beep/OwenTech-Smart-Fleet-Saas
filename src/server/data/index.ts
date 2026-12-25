@@ -94,6 +94,7 @@ export {
   type AssetDetail,
   type AssetKind,
   type AssetListOptions,
+  type AvailabilityFilter,
   type AssetRow,
   type OdometerEntry,
   type SaveResult,
@@ -142,4 +143,15 @@ export {
   type ImportResult,
   type ImportRowResult,
 } from './imports';
-export { dashboardCounts, type AvailabilityCounts, type DashboardCounts } from './dashboard';
+export {
+  dashboardCounts,
+  nextToAct,
+  recentlyUpdated,
+  type ActionIssue,
+  type AvailabilityCounts,
+  type DashboardAsset,
+  type DashboardCounts,
+  type NextToAct,
+  type NextToActItem,
+  type RecentRecord,
+} from './dashboard';

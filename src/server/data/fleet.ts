@@ -78,9 +78,15 @@ export interface AssetRow {
   archivedAt: Date | null;
 }
 
+/**
+ * An availability filter: one state, or `not_operational` for in maintenance and out of service
+ * together (the dashboard's "Not operational" figure opens exactly that).
+ */
+export type AvailabilityFilter = Availability | 'not_operational';
+
 export interface AssetListOptions {
   q?: string;
-  availability?: Availability;
+  availability?: AvailabilityFilter;
   ownership?: Ownership;
   homeDepotId?: string;
   archived?: ArchiveFilter;
@@ -108,7 +114,8 @@ export async function listAssets(
         or(ilike(t.registrationKey, key), ilike(t.fleetNumber, p), ilike(t.make, p), ilike(t.model, p)),
       );
     }
-    if (opts.availability) where.push(eq(t.availability, opts.availability));
+    if (opts.availability === 'not_operational') where.push(ne(t.availability, 'available'));
+    else if (opts.availability) where.push(eq(t.availability, opts.availability));
     if (opts.ownership) where.push(eq(t.ownership, opts.ownership));
     if (opts.homeDepotId) where.push(eq(t.homeDepotId, idOrNotFound(opts.homeDepotId, 'depot')));
     const typeCol = kind === 'vehicle' ? s.vehicles.kind : s.trailers.trailerType;

@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           (§7). From 1024 px the left edge is 24 px after the rail (§6.1). */}
       <main
         id="main"
-        className="max-w-list flex w-full min-w-0 flex-col gap-4 px-4 pt-5 pb-10 sm:px-6 lg:col-start-2 lg:row-start-2 lg:pt-0 2xl:gap-5 2xl:pr-8"
+        className="max-w-list flex w-full min-w-0 flex-col gap-4 px-4 pt-5 pb-10 sm:px-6 lg:col-start-2 lg:row-start-2 lg:pt-2 2xl:gap-5 2xl:pr-8"
       >
         {children}
       </main>

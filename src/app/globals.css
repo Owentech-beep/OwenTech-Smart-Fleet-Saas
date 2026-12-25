@@ -57,6 +57,14 @@
   --color-focus: #1a1a17;
   --color-scrim: rgb(26 26 23 / 0.48);
   --color-elevation-container: #c9c8c2;
+  /* The record drawings (§9.12): shades of one neutral machine; the record itself takes `accent`. */
+  --color-art-body: #cbcac4;
+  --color-art-frame: #45443f;
+  --color-art-tyre: #262622;
+  --color-art-metal: #a9a8a1;
+  --color-art-rim: #dddcd7;
+  --color-art-glass: #33383d;
+  --color-art-shadow: rgb(26 26 23 / 0.14);
   /*
    * The 1 px edge of cards, the rail, menus and dialogs (§6.3): none in light (the shadow separates
    * them), `rule` in dark, CanvasText under forced colours. Always 1 px, so nothing moves between
@@ -169,7 +177,8 @@
   --container-list: 100rem;
   --container-page: 100rem;
   --container-form: 40rem;
-  --container-read: 72ch;
+  /* 72 characters of Geist, in em: `ch` would change width when the web font arrives. */
+  --container-read: 43.2em;
   --container-auth: 25rem;
   --container-dialog: 30rem;
   --container-drawer: 30rem;
@@ -261,6 +270,13 @@
       --color-focus: #ededea;
       --color-scrim: rgb(0 0 0 / 0.64);
       --color-elevation-container: #9e9d97;
+      --color-art-body: #a3a29b;
+      --color-art-frame: #65645d;
+      --color-art-tyre: #0c0c0b;
+      --color-art-metal: #7d7c75;
+      --color-art-rim: #b9b8b1;
+      --color-art-glass: #171b1f;
+      --color-art-shadow: rgb(0 0 0 / 0.45);
       --color-card-edge: #33332f;
       /* Shadows hardly show on dark grounds: cards and thumbs rely on their edge (§6.3). */
       --shadow-card: 0 0 #0000;

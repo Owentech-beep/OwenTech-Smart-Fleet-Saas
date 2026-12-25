@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 const PATHS = {
   'chevron-down': <path d="M4 6l4 4 4-4" />,
   'chevron-right': <path d="M6 4l4 4-4 4" />,
+  'chevron-left': <path d="M10 4L6 8l4 4" />,
   menu: <path d="M2 4h12M2 8h12M2 12h12" />,
   close: <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />,
   dashboard: <path d="M2.5 2.5H7V8H2.5zM9 2.5h4.5v3H9zM9 7.5h4.5v6H9zM2.5 10H7v3.5H2.5z" />,
@@ -141,6 +142,23 @@ const PATHS = {
       <path d="M1.75 4.5h6.5M11.75 4.5h2.5M1.75 11.5h2.5M7.75 11.5h6.5" />
       <circle cx="10" cy="4.5" r="1.75" />
       <circle cx="6" cy="11.5" r="1.75" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M8 4.75V8l2.25 1.5" />
+    </>
+  ),
+  // Location kinds on the schematic map (§9.15): one shape per kind, so kinds survive greyscale.
+  warehouse: <path d="M1.5 6.5L8 2.5l6.5 4v8h-13zM5 14.5V9.5h6v5M5 12h6" />,
+  container: <path d="M1.5 4h13v8.5h-13zM5.5 4v8.5M8 4v8.5M10.5 4v8.5" />,
+  containers: <path d="M1.5 8.5h13v5h-13zM3.5 3h9v5.5h-9zM6 3v5.5M10 3v5.5M5 8.5v5M8 8.5v5M11 8.5v5" />,
+  barrier: <path d="M3 14.5v-10M1.5 14.5h3M3 6.5h11.5V9H3M7 6.5V9M11 6.5V9" />,
+  weighbridge: (
+    <>
+      <path d="M1 13.5h14M2.5 13.5v-2h11v2M8 11.5V8.25" />
+      <circle cx="8" cy="5.5" r="2.5" />
     </>
   ),
   // The rail's "Show labels" toggle: a panel with its left column.

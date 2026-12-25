@@ -44,11 +44,14 @@ export default async function LocationsPage({ searchParams }: { searchParams: Se
   const kind = (LOCATION_KINDS as readonly string[]).includes(kindParam ?? '')
     ? (kindParam as LocationKind)
     : undefined;
+  const positionParam = param(sp, 'position');
+  // With or without a typed-in map position (the dashboard's map opens "without").
+  const position = positionParam === 'with' || positionParam === 'without' ? positionParam : undefined;
   const archived = archiveFilter(param(sp, 'archived'));
-  const narrowed = Boolean(q || kind);
+  const narrowed = Boolean(q || kind || position);
   const filtered = narrowed || archived !== 'active';
   const [rows, all] = await Promise.all([
-    listLocations(ctx, { q, archived, kinds: kind ? [kind] : undefined }),
+    listLocations(ctx, { q, archived, position, kinds: kind ? [kind] : undefined }),
     // For "Showing 3 of 14 places": the same records without search or type, read only while narrowed.
     narrowed ? listLocations(ctx, { archived }) : null,
   ]);
@@ -59,6 +62,7 @@ export default async function LocationsPage({ searchParams }: { searchParams: Se
   const from = listReturnPath('/locations', {
     q,
     kind,
+    position,
     archived: archived === 'active' ? undefined : archived,
   });
   return (
@@ -89,7 +93,7 @@ export default async function LocationsPage({ searchParams }: { searchParams: Se
           <FilterBar
             action="/locations"
             search={<FilterField label="Search" name="q" defaultValue={q} placeholder="Name, code or town" />}
-            active={[kind, archived !== 'active'].filter(Boolean).length}
+            active={[kind, position, archived !== 'active'].filter(Boolean).length}
             filtered={filtered}
             result={
               total < LIST_LIMIT
@@ -105,6 +109,16 @@ export default async function LocationsPage({ searchParams }: { searchParams: Se
               choices={[
                 { value: '', label: 'Any' },
                 ...LOCATION_KINDS.map((k) => ({ value: k, label: LOCATION_KIND_LABELS[k] })),
+              ]}
+            />
+            <FilterSelect
+              label="Map position"
+              name="position"
+              defaultValue={position}
+              choices={[
+                { value: '', label: 'Any' },
+                { value: 'with', label: 'With a position' },
+                { value: 'without', label: 'Without a position' },
               ]}
             />
             <FilterSelect

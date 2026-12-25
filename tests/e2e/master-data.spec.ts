@@ -30,7 +30,7 @@ async function signUpOwner(page: Page) {
   await page.getByLabel('6-digit code from the app').fill(code(secret));
   await page.getByRole('button', { name: 'Turn on' }).click();
   await page.getByRole('link', { name: /saved them/ }).click();
-  await expect(page.getByRole('heading', { name: 'Welcome, Thandi' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: `Bluff Container Haulage ${id}` })).toBeVisible();
 }
 
 async function invite(page: Page, email: string, role: string): Promise<string> {
@@ -63,7 +63,7 @@ async function join(browser: Browser, link: string, name: string): Promise<Page>
   await p.getByLabel('Your name').fill(name);
   await p.getByLabel('Choose a password').fill(PASSWORD);
   await p.getByRole('button', { name: 'Join' }).click();
-  await expect(p.getByRole('heading', { name: `Welcome, ${name.split(' ')[0]}` })).toBeVisible();
+  await expect(p.getByRole('heading', { level: 1, name: `Bluff Container Haulage ${id}` })).toBeVisible();
   return p;
 }
 
@@ -138,6 +138,19 @@ test('fleet manager sets up the fleet; finance sees drivers without personal det
   await expect(row).toContainText('Expires in 10 days');
   await expect(row).toContainText('Will block dispatch');
 
+  // And on the dashboard: next to act on, drawn from its type, with the renewal one click away; the
+  // figure opens exactly what it counts.
+  await fm.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click();
+  const hero = fm.getByRole('region', { name: 'Next to act on' });
+  await expect(hero.getByText('Licence disc expires in 10 days')).toBeVisible();
+  await expect(hero.getByRole('img', { name: 'Side view drawing: truck-tractor ND 123-456' })).toBeVisible();
+  await expect(hero.getByRole('link', { name: 'Record renewal' })).toBeVisible();
+  await fm
+    .getByRole('list', { name: 'Figures' })
+    .getByRole('link', { name: /Documents due/ })
+    .click();
+  await expect(fm.getByRole('row').filter({ hasText: 'ND 123-456' })).toHaveCount(1);
+
   // Import 5 drivers; 2 rows are wrong.
   await fm
     .getByRole('navigation', { name: 'Fleet sections' })
@@ -174,6 +187,12 @@ test('fleet manager sets up the fleet; finance sees drivers without personal det
 
   // Finance: sees drivers, not their phone numbers.
   const fin = await join(browser, financeLink, 'Zanele Finance');
+  // Their dashboard counts vehicles, but shows no documents and no link into a vehicle's record.
+  await expect(fin.getByRole('region', { name: 'Next to act on' })).toContainText('ND 123-456');
+  await expect(fin.getByRole('list', { name: 'Figures' })).toContainText('Vehicles');
+  await expect(fin.getByText('Documents due')).toHaveCount(0);
+  await expect(fin.getByText(/Licence disc/)).toHaveCount(0);
+  await expect(fin.locator('a[href^="/fleet/vehicles/"]')).toHaveCount(0);
   await openSection(fin, 'Directory', 'Drivers');
   await expect(fin.getByRole('columnheader', { name: 'Mobile' })).toHaveCount(0);
   await fin.getByRole('link', { name: 'Sipho Dlamini' }).click();
